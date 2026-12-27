@@ -24,6 +24,8 @@ model User {
   memberships  WorkspaceMember[]
   ownedWorkspaces Workspace[]     @relation("WorkspaceOwner")
   createdProjects Project[]       @relation("ProjectCreator")
+  createdTasks    Task[]          @relation("TaskCreator")
+  assignedTasks   Task[]          @relation("TaskAssignee")
 }
 
 model Workspace {
@@ -71,6 +73,7 @@ model Project {
   deletedAt   DateTime?
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
   creator     User          @relation("ProjectCreator", fields: [createdBy], references: [id])
+  tasks       Task[]
 
   @@index([workspaceId])
 }
@@ -79,4 +82,41 @@ enum ProjectStatus {
   ACTIVE
   ARCHIVED
   COMPLETED
+}
+
+// A task is one card on the Kanban board. It always lives inside a project.
+model Task {
+  id          String       @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  assigneeId  String? // empty means nobody is working on it yet
+  dueDate     DateTime?
+  createdBy   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+  project     Project      @relation(fields: [projectId], references: [id])
+  creator     User         @relation("TaskCreator", fields: [createdBy], references: [id])
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  // we search tasks by project and by assignee a lot, so index both
+  @@index([projectId])
+  @@index([assigneeId])
+}
+
+// these are the columns of the board
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
 }

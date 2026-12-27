@@ -21,7 +21,7 @@
 ---
 
 > [!IMPORTANT]
-> **DevFlow is in early, active development.** At this point only the **authentication module** is implemented and working. Every other module — workspaces, projects, tasks, chat, whiteboard, GitHub, notifications, and AI — is **planned**. The folders for these modules exist in the codebase but are empty placeholders. This document states the status of each part honestly, so you always know what is real and what is intended. Any section labelled **Planned** describes a design decision, not shipped code.
+> **DevFlow is in early, active development.** The backend for **authentication, workspaces, projects, and tasks** is implemented and working. Chat, whiteboard, GitHub, notifications, AI, and the product frontend are **planned**. This document states the status of each part honestly, so you always know what is real and what is intended. Any section labelled **Planned** describes a design decision, not shipped code.
 
 ---
 
@@ -105,9 +105,9 @@ The table below is the quickest way to understand what currently works.
 | Module | Status | Notes |
 |---|---|---|
 | Authentication | **Working** | Register, login, JWT tokens, protected `/me` endpoint |
-| Workspaces | Planned | Database models exist (`Workspace`, `WorkspaceMember`) |
-| Projects | Planned | Placeholder module, no logic yet |
-| Tasks | Planned | Placeholder module, no logic yet |
+| Workspaces | **Working** | Backend API with roles and member management |
+| Projects | **Working** | Backend API, scoped to a workspace |
+| Tasks | **Working** | Backend API with status, priority, assignee, due date |
 | Chat | Planned | Placeholder module, no logic yet |
 | Whiteboard | Planned | Placeholder module, no logic yet |
 | GitHub Integration | Planned | Placeholder module, no logic yet |
@@ -126,7 +126,7 @@ The table below is the quickest way to understand what currently works.
 
 ## Features
 
-Each feature below lists its **purpose**, its **current status**, and **planned improvements**. Only Authentication is implemented today; the rest describe intended behaviour.
+Each feature below lists its **purpose**, its **current status**, and **planned improvements**. Authentication, workspaces, projects, and tasks are implemented in the backend; the rest describe intended behaviour.
 
 ### Authentication — Working
 
@@ -137,21 +137,23 @@ Each feature below lists its **purpose**, its **current status**, and **planned 
 > [!NOTE]
 > **JWT (JSON Web Token)** is a signed string the server gives the client after login. The client sends it back on later requests to prove who it is, so the server does not need to store a session.
 
-### Workspace Management — Planned
+### Workspace Management — Working
 
 - **Purpose:** Group a team together. A workspace owns its projects, chat, and whiteboards, and controls who can access them.
-- **Now:** The `Workspace` and `WorkspaceMember` data models exist, including a role field with values `OWNER`, `ADMIN`, and `MEMBER`.
-- **Planned:** Creating and managing workspaces, inviting members, and enforcing role-based permissions.
+- **Now:** Create and manage workspaces, add members, and enforce the `OWNER`, `ADMIN`, and `MEMBER` roles. See [docs/workspace.md](docs/workspace.md).
+- **Planned:** Ownership transfer and email invitations.
 
-### Projects — Planned
+### Projects — Working
 
 - **Purpose:** Organise work inside a workspace.
-- **Planned:** Creating projects, managing membership, and viewing project activity.
+- **Now:** Create, list, update, and delete projects. See [docs/project.md](docs/project.md).
+- **Planned:** Viewing project activity.
 
-### Tasks — Planned
+### Tasks — Working
 
 - **Purpose:** Track individual units of work.
-- **Planned:** A Kanban board, task status and priority, assignees, and due dates.
+- **Now:** Task status, priority, assignees, and due dates through the API. See [docs/task.md](docs/task.md).
+- **Planned:** The Kanban board screen in the frontend.
 
 ### Chat — Planned
 
@@ -342,9 +344,9 @@ devFlow/
             │   ├── auth.controller.ts   # Reads the request, sends the response
             │   ├── auth.service.ts      # Business logic and database access
             │   └── auth.validation.ts   # Zod schemas for register and login
-            ├── workspace/     # Placeholder
-            ├── project/       # Placeholder
-            ├── task/          # Placeholder
+            ├── workspace/     # Workspaces and members
+            ├── project/       # Projects
+            ├── task/          # Tasks
             ├── chat/          # Placeholder
             ├── whiteboard/    # Placeholder
             ├── github/        # Placeholder
@@ -613,15 +615,15 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 **Current**
 
 - [x] Project scaffolding (backend and frontend)
-- [x] Database schema and migrations (User, Workspace, WorkspaceMember)
+- [x] Database schema and migrations (User, Workspace, WorkspaceMember, Project, Task)
 - [x] Authentication (register, login, JWT, `/me`)
 - [x] Security baseline (Helmet, CORS, rate limiting, environment validation, central error handling)
+- [x] Role-based access control
+- [x] Workspace, project, and task APIs
 
 **Next**
 
-- [ ] Refresh tokens, logout, and role-based access control
-- [ ] Workspace module (create, invite, roles)
-- [ ] Project and Task modules (Kanban board)
+- [ ] Refresh tokens and logout
 - [ ] Frontend authentication and dashboard screens
 
 **Future**

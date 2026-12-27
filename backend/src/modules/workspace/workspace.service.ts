@@ -184,6 +184,18 @@ export const updateMemberRole = async (
   });
 };
 
+// Used when someone is removed or leaves. Their tasks in this workspace
+// become unassigned. Both steps run together, so we never do only half.
+const deleteMembership = async ({ id, workspaceId, userId }: WorkspaceMember) => {
+  await prisma.$transaction([
+    prisma.task.updateMany({
+      where: { assigneeId: userId, project: { workspaceId } },
+      data: { assigneeId: null },
+    }),
+    prisma.workspaceMember.delete({ where: { id } }),
+  ]);
+};
+
 /**
  * Remove a member. Gated by authorize("OWNER","ADMIN").
  * The owner cannot be removed.
@@ -199,7 +211,7 @@ export const removeMember = async (workspaceId: string, memberId: string) => {
     throw Forbidden("The owner cannot be removed");
   }
 
-  await prisma.workspaceMember.delete({ where: { id: memberId } });
+  await deleteMembership(target);
   return { id: memberId };
 };
 
@@ -215,6 +227,6 @@ export const leaveWorkspace = async (membership: WorkspaceMember) => {
     );
   }
 
-  await prisma.workspaceMember.delete({ where: { id: membership.id } });
+  await deleteMembership(membership);
   return { id: membership.id };
 };

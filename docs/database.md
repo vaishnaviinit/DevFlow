@@ -19,7 +19,7 @@ This document describes the database as it actually is, and the shape it is plan
 - **Timestamps:** models carry `createdAt` and `updatedAt`, managed by Prisma.
 
 > [!IMPORTANT]
-> Implemented today: `User`, `Workspace`, `WorkspaceMember`, and `Project` (with the `WorkspaceRole` and `ProjectStatus` enums). The rest of the [product roadmap](roadmap.md) — Task, Message, Whiteboard, Notification, and so on — is **planned** and not yet in the schema. This document marks each clearly.
+> Implemented today: `User`, `Workspace`, `WorkspaceMember`, and `Project`, and `Task` (with the `WorkspaceRole`, `ProjectStatus`, `TaskStatus`, and `TaskPriority` enums). The rest of the [product roadmap](roadmap.md) — Message, Whiteboard, Notification, and so on — is **planned** and not yet in the schema. This document marks each clearly.
 
 ---
 
@@ -43,6 +43,8 @@ model User {
   memberships     WorkspaceMember[]
   ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
   createdProjects Project[]         @relation("ProjectCreator")
+  createdTasks    Task[]            @relation("TaskCreator")
+  assignedTasks   Task[]            @relation("TaskAssignee")
 }
 
 model Workspace {
@@ -84,8 +86,30 @@ model Project {
   deletedAt   DateTime?
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
   creator     User          @relation("ProjectCreator", fields: [createdBy], references: [id])
+  tasks       Task[]
 
   @@index([workspaceId])
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  assigneeId  String?
+  dueDate     DateTime?
+  createdBy   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+  project     Project      @relation(fields: [projectId], references: [id])
+  creator     User         @relation("TaskCreator", fields: [createdBy], references: [id])
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([projectId])
+  @@index([assigneeId])
 }
 
 enum WorkspaceRole {
@@ -98,6 +122,19 @@ enum ProjectStatus {
   ACTIVE
   ARCHIVED
   COMPLETED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
 }
 ```
 
@@ -161,7 +198,7 @@ Indexes make lookups fast. The current schema has these, created automatically b
 - **`WorkspaceMember(workspaceId, userId)`** — the unique composite, which also speeds up membership checks.
 
 > [!TIP]
-> The rule going forward: add an index whenever a query filters, sorts, or joins on a column. For example, when the Task model arrives, `Task.projectId` and `Task.assigneeId` will need indexes because tasks are constantly listed by project and by assignee.
+> The rule going forward: add an index whenever a query filters, sorts, or joins on a column. For example, `Task.projectId` and `Task.assigneeId` are indexed because tasks are constantly listed by project and by assignee.
 
 ---
 
@@ -186,7 +223,6 @@ erDiagram
 
 | Planned model | Purpose |
 |---|---|
-| `Task` | A unit of work with status, priority, assignee, due date |
 | `Message` | A chat message in a workspace |
 | `Whiteboard` / `WhiteboardElement` | A canvas and the shapes on it |
 | `Notification` | An event for a user, with read state |
@@ -206,6 +242,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._auth_fields` | Added authentication-related fields to `User` |
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
+| `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
 
 **Workflow:**
 

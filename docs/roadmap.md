@@ -7,7 +7,7 @@
 
 ## Purpose
 
-This document tracks the direction of DevFlow at a glance. It is honest about the current state: only authentication is implemented. Everything else is planned. Detailed descriptions of planned features are in [future-features.md](future-features.md).
+This document tracks the direction of DevFlow at a glance. Implemented today: authentication and the workspace, project, and task modules. Detailed descriptions of planned features are in [future-features.md](future-features.md).
 
 > [!NOTE]
 > Checked items are done. Unchecked items are planned and not yet built. The order within each stage is a guide, not a contract.
@@ -30,7 +30,8 @@ Done and working today.
 - [x] Role-based access control (`authorize()` middleware, workspace-scoped)
 - [x] Workspace module: create, update, soft-delete, invite members, manage roles, leave
 - [x] Project module: create, list, get, update, soft-delete (workspace-scoped, RBAC)
-- [x] Postman collections for the workspace and project modules
+- [x] Task module: status, priority, assignee, and due date (workspace-scoped, RBAC)
+- [x] Postman collections for the workspace, project, and task modules
 
 ---
 
@@ -38,7 +39,6 @@ Done and working today.
 
 The immediate focus: build the remaining core collaboration features and complete authentication.
 
-- [ ] Task module: tasks with status, priority, assignee, and due date (Kanban)
 - [ ] Refresh tokens and token rotation
 - [ ] Logout and token revocation
 - [ ] Ownership transfer for workspaces

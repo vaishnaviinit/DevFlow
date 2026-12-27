@@ -19,7 +19,7 @@ This document defines how the DevFlow HTTP API behaves: its base path, response 
 - **Authentication:** a Bearer token in the `Authorization` header for protected routes (see [authentication.md](authentication.md)).
 
 > [!IMPORTANT]
-> Implemented today: the **authentication** and **workspace** modules, plus a health check. Every endpoint listed under [Planned Endpoints](#planned-endpoints) is not yet implemented.
+> Implemented today: the **authentication**, **workspace**, **project**, and **task** modules, plus a health check. Every endpoint listed under [Planned Endpoints](#planned-endpoints) is not yet implemented.
 
 ---
 
@@ -293,6 +293,52 @@ Errors: `400` invalid input or missing `workspaceId`, `403` caller is not `OWNER
 > [!NOTE]
 > A runnable Postman collection for the project module lives at `backend/postman/devflow-project.postman_collection.json`.
 
+### Tasks — `/api/tasks`
+
+Tasks belong to a project. All routes require a Bearer token and membership of the project's workspace. See [task.md](task.md) for the full model.
+
+| Method | Path | Min. role | Description |
+|---|---|---|---|
+| `POST` | `/api/tasks` | member | Create a task (`projectId` in body) |
+| `GET` | `/api/tasks?projectId=...` | member | List tasks in a project |
+| `GET` | `/api/tasks/:id` | member | Get one task |
+| `PATCH` | `/api/tasks/:id` | member | Update fields; `null` clears `description`, `assigneeId`, or `dueDate` |
+| `DELETE` | `/api/tasks/:id` | `OWNER`/`ADMIN` | Soft-delete the task |
+
+#### `POST /api/tasks`
+
+**Request** (only `projectId` and `title` are required)
+
+```json
+{ "projectId": "cmy5...", "title": "Build login screen", "priority": "HIGH", "assigneeId": "cmy5...", "dueDate": "2027-01-15" }
+```
+
+**Response — 201**
+
+```json
+{
+  "success": true,
+  "data": {
+    "task": {
+      "id": "cmy5...",
+      "projectId": "cmy5...",
+      "title": "Build login screen",
+      "description": null,
+      "status": "TODO",
+      "priority": "HIGH",
+      "assigneeId": "cmy5...",
+      "dueDate": "2027-01-15T00:00:00.000Z",
+      "createdBy": "cmy5...",
+      "createdAt": "2026-12-27T06:00:00.000Z",
+      "updatedAt": "2026-12-27T06:00:00.000Z",
+      "deletedAt": null
+    }
+  }
+}
+```
+
+Errors: `400` invalid input or assignee not in the workspace, `403` not a member, `404` project not found.
+
 ---
 
 ## Planned Endpoints
@@ -302,7 +348,6 @@ These reflect the [roadmap](roadmap.md) and are not implemented. Paths are indic
 | Area | Example endpoints |
 |---|---|
 | Auth | `POST /api/auth/refresh`, `POST /api/auth/logout`, `POST /api/auth/forgot-password` |
-| Tasks | `POST /api/tasks`, `PATCH /api/tasks/:id`, `GET /api/projects/:id/tasks` |
 | Chat | `GET /api/workspaces/:id/messages` (plus Socket.IO events) |
 | Notifications | `GET /api/notifications`, `PATCH /api/notifications/:id/read` |
 | GitHub | `GET /api/github/repos`, `POST /api/github/connect` |
