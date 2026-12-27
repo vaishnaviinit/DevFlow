@@ -130,7 +130,12 @@ function Dashboard({ user }: { user: User }) {
             {current?.description && <p className="mt-1 text-muted">{current.description}</p>}
           </div>
           {current && (
-            <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
+            <div className="flex gap-2">
+              <Link href={`/dashboard/chat/${current.id}`} className="rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                Team chat
+              </Link>
+              <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
+            </div>
           )}
         </header>
 

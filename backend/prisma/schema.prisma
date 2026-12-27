@@ -11,6 +11,9 @@ model User {
   id           String            @id @default(cuid())
   name         String
   email        String            @unique
+  // short public name like "asha_v", used in chat and invites
+  username     String            @unique
+  messages     Message[]
   passwordHash String
   avatar       String?
   bio          String?
@@ -46,6 +49,7 @@ model Workspace {
   members     WorkspaceMember[]
   projects    Project[]
   invites     Invite[]
+  messages    Message[]
 }
 
 model WorkspaceMember {
@@ -165,4 +169,23 @@ model EmailToken {
 enum EmailTokenType {
   VERIFY_EMAIL
   RESET_PASSWORD
+}
+
+// One chat message in a workspace.
+model Message {
+  id          String    @id @default(cuid())
+  workspaceId String
+  senderId    String
+  // made by the browser. If it sends the same message twice (bad network),
+  // we can tell and save it only once.
+  clientId    String
+  body        String
+  createdAt   DateTime  @default(now())
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  sender      User      @relation(fields: [senderId], references: [id])
+
+  @@unique([senderId, clientId])
+  @@index([workspaceId, createdAt])
 }

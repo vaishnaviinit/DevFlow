@@ -4,8 +4,10 @@ import { Server } from "socket.io";
 import { env } from "../config/env";
 import { prisma } from "../config/prisma";
 import { verifyAccessToken } from "../utils/jwt";
+import { userRoom, workspaceRoom } from "./rooms";
+import { announcePresence, registerChatHandlers } from "../modules/chat/chat.socket";
 
-// Live updates. The server only says "something changed in this workspace".
+// Live updates and chat. For data changes the server only says "something changed in this workspace".
 // The website then loads the data again with the normal API, so the usual
 // permission checks still apply and no task data travels over the socket.
 //
@@ -14,11 +16,11 @@ import { verifyAccessToken } from "../utils/jwt";
 
 let io: Server | null = null;
 
-const userRoom = (userId: string) => `user:${userId}`;
-const workspaceRoom = (workspaceId: string) => `workspace:${workspaceId}`;
-
 export const startRealtime = (server: HttpServer) => {
-  io = new Server(server, { cors: { origin: env.corsOrigins } });
+  io = new Server(server, {
+    cors: { origin: env.corsOrigins },
+    maxHttpBufferSize: 100_000, // no message needs more than this
+  });
 
   // only logged in users may connect
   io.use((socket, next) => {
@@ -34,15 +36,30 @@ export const startRealtime = (server: HttpServer) => {
 
   io.on("connection", async (socket) => {
     const userId: string = socket.data.userId;
+    const server = io!;
 
     // cut the connection when the token ends, the website connects again
     // with a new one
     const timer = setTimeout(() => socket.disconnect(true), socket.data.expiresAt - Date.now());
-    socket.on("disconnect", () => clearTimeout(timer));
+
+    // Listen right away, before any "await", or the first events would be lost.
+    registerChatHandlers(server, socket);
+    socket.join(userRoom(userId));
+
+    const announce = () =>
+      announcePresence(server, userId).catch((error) =>
+        console.error("Could not send presence:", error)
+      );
+
+    socket.on("disconnect", () => {
+      clearTimeout(timer);
+      announce();
+    });
 
     // the server decides the rooms, the browser cannot ask to join one
     const memberships = await prisma.workspaceMember.findMany({ where: { userId } });
-    socket.join([userRoom(userId), ...memberships.map((m) => workspaceRoom(m.workspaceId))]);
+    socket.join(memberships.map((m) => workspaceRoom(m.workspaceId)));
+    announce();
   });
 };
 

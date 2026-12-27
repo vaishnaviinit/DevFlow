@@ -61,6 +61,7 @@ export function Team({
               <Avatar name={member.user.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{member.user.name}</span>
+                <span className="block truncate text-xs text-muted">@{member.user.username}</span>
                 <span className="block truncate text-xs text-muted">{member.user.email}</span>
                 {canEdit ? (
                   <span className="mt-1 flex items-center gap-3 text-xs">

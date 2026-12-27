@@ -43,6 +43,7 @@ frontend/src/
 │   ├── profile/page.tsx
 │   ├── join/[code]/page.tsx  # Where an invite link leads
 │   └── dashboard/
+│       ├── chat/[workspaceId]/page.tsx  # Team chat
 │       ├── page.tsx          # Sidebar and selected workspace
 │       └── projects/[id]/page.tsx  # Task board of one project
 ├── components/
@@ -52,6 +53,7 @@ frontend/src/
 │   ├── verify-banner.tsx     # "Confirm your email" reminder
 │   ├── center-card.tsx       # Layout for small account screens
 │   ├── color-picker.tsx      # Project colours
+│   ├── chat/                 # Chat screen, message line, and use-chat hook
 │   ├── board/
 │   │   ├── board.tsx         # Columns, cards, drag and drop
 │   │   ├── filters.tsx       # Search and filters

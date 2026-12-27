@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { usernameSchema } from "../../utils/username";
 
 export const registerSchema = z.object({
+  // optional: we make one from the name if it is not given
+  username: usernameSchema.optional(),
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
   email: z.string().trim().toLowerCase().email("A valid email is required"),
   password: z
@@ -33,6 +36,7 @@ const newPassword = z
   .max(128);
 
 export const updateProfileSchema = z.object({
+  username: usernameSchema.optional(),
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60).optional(),
   bio: z.string().trim().max(500).nullable().optional(),
   avatar: optionalLink,

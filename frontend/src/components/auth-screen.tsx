@@ -28,6 +28,7 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
     setBusy(true);
     setError(null);
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    if (!form.username) delete form.username; // empty means "make one for me"
     try {
       await signIn(mode, form); // the effect above moves us on
     } catch (err) {
@@ -54,6 +55,9 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
           <form onSubmit={submit} className="mt-8 space-y-4">
             {isRegister && (
               <Field label="Full name" name="name" autoComplete="name" placeholder="Asha Verma" required error={fieldError("name")} />
+            )}
+            {isRegister && (
+              <Field label="Username (optional)" name="username" autoComplete="username" placeholder="asha_v" maxLength={20} error={fieldError("username")} />
             )}
             <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required error={fieldError("email")} />
             <Field

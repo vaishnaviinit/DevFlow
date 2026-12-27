@@ -108,7 +108,7 @@ The table below is the quickest way to understand what currently works.
 | Workspaces | **Working** | Backend API with roles and member management |
 | Projects | **Working** | Backend API, scoped to a workspace |
 | Tasks | **Working** | Backend API with status, priority, assignee, due date |
-| Chat | Planned | Placeholder module, no logic yet |
+| Chat | **Working** | Real-time workspace chat. See [docs/chat.md](docs/chat.md) |
 | Whiteboard | Planned | Placeholder module, no logic yet |
 | GitHub Integration | Planned | Placeholder module, no logic yet |
 | Notifications | Planned | Placeholder module, no logic yet |
@@ -633,7 +633,7 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 
 **Future**
 
-- [ ] Real-time chat and presence (Socket.IO and Redis)
+- [x] Real-time chat and presence (Socket.IO)
 - [ ] Collaborative whiteboard
 - [ ] GitHub integration (sign-in, repository, pull request, and issue sync)
 - [ ] Notifications

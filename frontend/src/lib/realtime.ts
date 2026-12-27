@@ -50,6 +50,36 @@ const connect = () => {
   return s;
 };
 
+// Every screen that uses the socket takes it here and gives it back when done.
+// When nobody uses it any more (logged out), we disconnect.
+let users = 0;
+
+export const acquireSocket = () => {
+  users += 1;
+  socket ??= connect();
+  return socket;
+};
+
+export const releaseSocket = () => {
+  users -= 1;
+  if (users === 0) {
+    socket?.disconnect();
+    socket = null;
+  }
+};
+
+// Sends one event and waits for the server to answer.
+export const request = async <T>(target: Socket, event: string, payload: unknown): Promise<T> => {
+  let reply: { ok: boolean; data: T; message?: string };
+  try {
+    reply = await target.timeout(8000).emitWithAck(event, payload);
+  } catch {
+    throw new Error("No answer from the server. Check your connection.");
+  }
+  if (!reply.ok) throw new Error(reply.message);
+  return reply.data;
+};
+
 // Calls "onChange" when something changes in a workspace. workspaceId is null
 // when we do not know what changed and everything should be loaded again.
 export const useLiveUpdates = (onChange: Listener) => {
@@ -74,16 +104,12 @@ export const useLiveUpdates = (onChange: Listener) => {
     };
 
     listeners.add(listener);
-    socket ??= connect();
+    acquireSocket();
 
     return () => {
       clearTimeout(timer);
       listeners.delete(listener);
-      // nobody is listening any more (logged out or left the app pages)
-      if (listeners.size === 0) {
-        socket?.disconnect();
-        socket = null;
-      }
+      releaseSocket();
     };
   }, []);
 };

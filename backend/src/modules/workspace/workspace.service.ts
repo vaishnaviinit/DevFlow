@@ -22,7 +22,7 @@ const memberSelect = {
   id: true,
   role: true,
   joinedAt: true,
-  user: { select: { id: true, name: true, email: true, avatar: true } },
+  user: { select: { id: true, name: true, username: true, email: true, avatar: true } },
 } satisfies Prisma.WorkspaceMemberSelect;
 
 /**
@@ -136,10 +136,10 @@ export const inviteMember = async (
   input: InviteMemberInput
 ) => {
   const invitee = await prisma.user.findUnique({
-    where: { email: input.email },
+    where: input.email ? { email: input.email } : { username: input.username },
   });
   if (!invitee) {
-    throw NotFound("No registered user with that email");
+    throw NotFound(`No registered user with that ${input.email ? "email" : "username"}`);
   }
 
   const existing = await prisma.workspaceMember.findUnique({

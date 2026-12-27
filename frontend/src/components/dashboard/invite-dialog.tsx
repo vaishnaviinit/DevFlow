@@ -10,6 +10,11 @@ import { Button, ErrorNote, Field, Modal } from "../ui";
 
 const selectStyle = "mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-normal";
 
+const whoIs = (text: string) => {
+  const value = text.trim().replace(/^@/, "");
+  return value.includes("@") ? { email: value } : { username: value };
+};
+
 export function InviteDialog({
   workspaceId,
   myRole,
@@ -66,7 +71,8 @@ export function InviteDialog({
     run(async () => {
       await api(`/workspaces/${workspaceId}/invite`, {
         method: "POST",
-        body: { email: form.get("email"), role: "MEMBER" },
+        // something with "@" in the middle is an email, otherwise a username
+        body: { ...whoIs(String(form.get("who"))), role: "MEMBER" },
       });
       onInvited();
     });
@@ -154,7 +160,7 @@ export function InviteDialog({
       <form onSubmit={addByEmail} className="mt-5 border-t border-line pt-4">
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <Field label="Or add by email (they need an account)" name="email" type="email" placeholder="teammate@company.com" required />
+            <Field label="Or add by username or email" name="who" placeholder="asha_v" required />
           </div>
           <Button type="submit" variant="soft" disabled={busy}>Add</Button>
         </div>

@@ -29,10 +29,17 @@ export const updateWorkspaceSchema = z
  */
 export const assignableRoleSchema = z.enum(["ADMIN", "MEMBER"]);
 
-export const inviteMemberSchema = z.object({
-  email: z.string().trim().toLowerCase().email("A valid email is required"),
-  role: assignableRoleSchema.default("MEMBER"),
-});
+// invite by email or by username, one of the two
+export const inviteMemberSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email("A valid email is required").optional(),
+    username: z.string().trim().toLowerCase().min(1).optional(),
+    role: assignableRoleSchema.default("MEMBER"),
+  })
+  .refine((data) => Boolean(data.email) !== Boolean(data.username), {
+    message: "Give an email or a username",
+    path: ["email"],
+  });
 
 export const updateMemberRoleSchema = z.object({
   role: assignableRoleSchema,

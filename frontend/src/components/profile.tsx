@@ -41,7 +41,7 @@ export function Profile() {
             )}
             <div>
               <h1 className="font-display text-3xl font-semibold">{user.name}</h1>
-              <p className="text-muted">{user.email}</p>
+              <p className="text-muted">@{user.username} &middot; {user.email}</p>
             </div>
           </header>
           {!user.emailVerifiedAt && <VerifyBanner email={user.email} />}
@@ -82,6 +82,7 @@ function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
       <h2 className="mb-4 font-display text-xl font-semibold">Your details</h2>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name" name="name" defaultValue={user.name} minLength={2} maxLength={60} required error={fieldError("name")} />
+        <Field label="Username" name="username" defaultValue={user.username} maxLength={20} required error={fieldError("username")} />
         <Field label="About you" name="bio" defaultValue={user.bio ?? ""} maxLength={500} error={fieldError("bio")} />
         <Field label="Photo link" name="avatar" type="url" placeholder="https://..." defaultValue={user.avatar ?? ""} error={fieldError("avatar")} />
         <Field label="GitHub" name="githubUrl" type="url" placeholder="https://github.com/you" defaultValue={user.githubUrl ?? ""} error={fieldError("githubUrl")} />

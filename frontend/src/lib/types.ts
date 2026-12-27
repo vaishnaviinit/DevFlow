@@ -7,6 +7,7 @@ export type TaskPriority = "LOW" | "MEDIUM" | "HIGH";
 export interface User {
   id: string;
   name: string;
+  username: string;
   email: string;
   bio?: string | null;
   avatar?: string | null;
@@ -26,6 +27,17 @@ export interface Member {
   id: string;
   role: Role;
   user: User;
+}
+
+export interface ChatMessage {
+  id: string;
+  workspaceId: string;
+  clientId: string;
+  body: string;
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+  sender: { id: string; name: string; username: string };
 }
 
 export interface Invite {
