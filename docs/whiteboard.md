@@ -14,11 +14,20 @@
 - Colours, fill, thickness, dashes, text size, and transparency.
 - Undo and redo of your own changes.
 - Pan and zoom, grid, snap to grid, fit to screen.
-- Templates: retrospective, kanban, flowchart, architecture.
+- A searchable library of 149 developer icons (databases, servers, queues, clouds, languages, AI), added by click or drag. Arrows attach to them.
+- Templates: retrospective, kanban, flowchart, architecture, full stack app.
 - Export as PNG or SVG.
 - Live cursors, names, selection outlines, and drawing previews.
 
 Not built: comments, voting, timers, grouping, rotation, a minimap, and view-only access.
+
+---
+
+## Icons
+
+Technology logos come from Simple Icons (CC0) and general symbols from Lucide (ISC). Logos remain trademarks of their owners and are included for labelling diagrams. Simple Icons does not include AWS, Azure, OpenAI, Slack, Twilio, SendGrid, or Heroku logos; where listed, these use a general symbol with the name.
+
+To add an icon, add one line to `icons.ts`. Never rename an existing id, because saved boards refer to it.
 
 ---
 
@@ -35,6 +44,7 @@ Every workspace member can view, create, rename, and draw on boards. Deleting a 
 | `V` `H` `P` `M` `E` | Select, move board, pen, highlighter, eraser |
 | `R` `O` `D` `L` `A` | Rectangle, ellipse, diamond, line, arrow |
 | `T` `N` `F` | Text, sticky note, frame |
+| `I` | Open or close the icon library |
 | Space and drag, or middle button | Move the board |
 | Ctrl and wheel | Zoom |
 | Shift while drawing | Square, circle, or straight line |
@@ -74,6 +84,7 @@ Limits: 5000 items per board (deleted items included), 1500 points per drawn lin
 | `use-board.ts` | Loading, saving, undo, presence |
 | `use-gestures.ts` | Mouse and touch actions |
 | `editor.tsx` | The screen and keyboard shortcuts |
+| `icons.ts`, `icon-library.tsx`, `icon-glyph.tsx` | Icon catalog, search panel, drawing an icon |
 | `toolbar.tsx`, `style-panel.tsx`, `templates.ts`, `export.ts` | Tools, styles, templates, export |
 
 The backend is in `backend/src/modules/whiteboard`.

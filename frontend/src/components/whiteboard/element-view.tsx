@@ -1,4 +1,6 @@
 import { boundsOfPoints, linePoints, normalize, wrapText } from "./geometry";
+import { Glyph } from "./icon-glyph";
+import { iconById } from "./icons";
 import type { BoardElement, Elements } from "./types";
 
 // Draws one thing from the board as SVG.
@@ -117,6 +119,23 @@ export function ElementView({
             </text>
           </>
         );
+      case "icon": {
+        // a card with the icon on top and its name below
+        const icon = iconById.get(d.icon ?? "");
+        const labelHeight = text || hideText ? Math.min(box.h * 0.35, d.fontSize * 2.6) : 0;
+        const size = Math.max(8, Math.min(box.w, box.h - labelHeight) * 0.6);
+        return (
+          <>
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={12} fill={d.fill === "transparent" ? "#ffffff" : d.fill} stroke="#d9d1bf" strokeWidth={1.5} strokeDasharray={d.dashed ? "6 5" : undefined} pointerEvents="all" />
+            {icon && (
+              <g transform={`translate(${box.x + (box.w - size) / 2} ${box.y + (box.h - labelHeight - size) / 2}) scale(${size / 24})`}>
+                <Glyph icon={icon} color={d.stroke} />
+              </g>
+            )}
+            <Label text={text} x={box.x} y={box.y + box.h - labelHeight - 4} width={box.w} height={labelHeight} size={Math.min(d.fontSize, box.h * 0.16)} color="#1d2721" centered />
+          </>
+        );
+      }
       case "text":
         return <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="transparent" pointerEvents="all" />;
       case "image":

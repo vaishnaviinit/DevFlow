@@ -29,7 +29,7 @@ type Drag =
   | { mode: "marquee"; start: [number, number]; keep: string[] };
 
 // arrows can stick to these
-const bindable = ["rect", "ellipse", "diamond", "sticky", "text", "image"];
+const bindable = ["rect", "ellipse", "diamond", "sticky", "text", "image", "icon"];
 
 export function useGestures({
   svg,

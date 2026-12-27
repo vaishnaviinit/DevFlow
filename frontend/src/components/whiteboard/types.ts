@@ -11,6 +11,7 @@ export type ElementType =
   | "text"
   | "sticky"
   | "image"
+  | "icon"
   | "frame";
 
 export interface ElementData {
@@ -29,6 +30,7 @@ export interface ElementData {
   text: string;
   points?: [number, number][]; // for lines and pen, measured from x,y
   fileId?: string; // for pictures
+  icon?: string; // which library icon, see icons.ts
   startId?: string; // arrow start holds on to this shape
   endId?: string;
   locked?: boolean;
@@ -43,7 +45,7 @@ export interface BoardElement {
 
 export type Elements = Record<string, BoardElement>;
 
-export type Tool = "select" | "hand" | "eraser" | Exclude<ElementType, "image">;
+export type Tool = "select" | "hand" | "eraser" | Exclude<ElementType, "image" | "icon">;
 
 // the look used for the next thing you draw
 export type Style = Pick<ElementData, "stroke" | "fill" | "strokeWidth" | "dashed" | "opacity" | "fontSize">;

@@ -49,10 +49,14 @@ export function Toolbar({
   tool,
   onTool,
   onImage,
+  onIcons,
+  iconsOpen,
 }: {
   tool: Tool;
   onTool: (tool: Tool) => void;
   onImage: () => void;
+  onIcons: () => void;
+  iconsOpen: boolean;
 }) {
   return (
     <div role="toolbar" aria-label="Drawing tools" className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1.5 shadow-lg">
@@ -61,6 +65,9 @@ export function Toolbar({
           <Icon path={icon[t.tool]} />
         </button>
       ))}
+      <button onClick={onIcons} aria-pressed={iconsOpen} aria-label="Icon library" title="Icon library (I)" className={toolButton}>
+        <Icon path="M4 4h6v6H4z M17 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z M7 14l3.500 6h-7z M14 14h6v6h-6z" />
+      </button>
       <button onClick={onImage} aria-label="Add picture" title="Add picture" className={toolButton}>
         <Icon path="M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15 9h.01" />
       </button>

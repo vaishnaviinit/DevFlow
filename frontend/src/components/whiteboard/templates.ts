@@ -43,6 +43,23 @@ export const templates = {
     return [start, step, choice, arrow(start.id, step.id), arrow(step.id, choice.id)];
   },
 
+  "Full stack app": (x: number, y: number, z: number) => {
+    const icon = (name: string, label: string, dx: number, dy: number) =>
+      make({ type: "icon", icon: name, text: label, x: x + dx - 60, y: y + dy - 55, w: 120, h: 110, z, fill: "#ffffff", fontSize: 14 });
+    const user = icon("users", "Users", -480, 0);
+    const web = icon("nextjs", "Web app", -270, 0);
+    const api = icon("nodejs", "API server", -40, 0);
+    const db = icon("postgresql", "PostgreSQL", 220, -150);
+    const cache = icon("redis", "Redis cache", 220, 0);
+    const files = icon("storage", "File storage", 220, 150);
+    const arrow = (from: string, to: string) =>
+      make({ type: "arrow", z, startId: from, endId: to, points: [[0, 0], [1, 0]], x, y });
+    return [
+      user, web, api, db, cache, files,
+      arrow(user.id, web.id), arrow(web.id, api.id), arrow(api.id, db.id), arrow(api.id, cache.id), arrow(api.id, files.id),
+    ];
+  },
+
   Architecture: (x: number, y: number, z: number) => {
     const web = make({ type: "rect", x: x - 320, y: y - 45, w: 150, h: 90, z, fill: "#bbf7d0", text: "Web app" });
     const api = make({ type: "rect", x: x - 75, y: y - 45, w: 150, h: 90, z, fill: "#fde68a", text: "API" });

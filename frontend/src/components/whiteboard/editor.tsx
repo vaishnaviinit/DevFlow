@@ -9,6 +9,8 @@ import { ElementView } from "./element-view";
 import { exportPng, exportSvg } from "./export";
 import { boundsOf, hasPoints, linePoints, normalize, union, type Box } from "./geometry";
 import { StylePanel } from "./style-panel";
+import { ICON_DRAG, IconLibrary } from "./icon-library";
+import { iconById } from "./icons";
 import { templates } from "./templates";
 import { Icon, Toolbar, toolButton, tools } from "./toolbar";
 import { newId, useBoard, useImages } from "./use-board";
@@ -34,6 +36,8 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const [selection, setSelection] = useState<string[]>([]);
   const [typing, setTyping] = useState<string | null>(null);
   const [showGrid, setShowGrid] = useState(true);
+  const [showIcons, setShowIcons] = useState(false);
+  const added = useRef(0); // so clicked icons do not land on each other
   const [gridSnap, setGridSnap] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const content = useRef<SVGGElement>(null);
@@ -211,6 +215,41 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
     setTool("select");
   };
 
+  /* ---- icons ---- */
+
+  // at = where on the screen it was dropped. A click puts it in the middle.
+  const addIcon = (iconId: string, at?: { x: number; y: number }) => {
+    const icon = iconById.get(iconId);
+    if (!icon) return;
+    const rect = size();
+    const step = at ? 0 : (added.current++ % 8) * 24;
+    const screenX = at ? at.x - rect.left : rect.width / 2;
+    const screenY = at ? at.y - rect.top : rect.height / 2;
+    const w = 120;
+    const h = 110;
+    const id = newId();
+    board.commit([
+      {
+        id,
+        data: {
+          ...startStyle,
+          type: "icon",
+          icon: iconId,
+          fill: "#ffffff",
+          fontSize: 14,
+          text: icon.name,
+          x: (screenX - view.x) / view.zoom - w / 2 + step,
+          y: (screenY - view.y) / view.zoom - h / 2 + step,
+          w,
+          h,
+          z: Math.max(0, ...list.map((e) => e.data.z)) + 1,
+        },
+      },
+    ]);
+    setSelection([id]);
+    setTool("select");
+  };
+
   /* ---- keyboard and paste ---- */
 
   useEffect(() => {
@@ -237,7 +276,9 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
       if (ctrl && key === "0") return run(() => setView((v) => ({ ...v, zoom: 1 })));
       if (ctrl) return;
 
-      if (key === "escape") {
+      if (key === "i") run(() => setShowIcons((open) => !open));
+      else if (key === "escape") {
+        setShowIcons(false);
         setSelection([]);
         setTool("select");
       } else if (key === "delete" || key === "backspace") run(remove);
@@ -321,7 +362,17 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const cursor = tool === "hand" ? "grab" : tool === "select" ? "default" : "crosshair";
 
   return (
-    <div className="relative h-dvh select-none overflow-hidden bg-paper">
+    <div
+      className="relative h-dvh select-none overflow-hidden bg-paper"
+      // icons can be dragged from the library onto the board
+      onDragOver={(e) => e.dataTransfer.types.includes(ICON_DRAG) && e.preventDefault()}
+      onDrop={(e) => {
+        const icon = e.dataTransfer.getData(ICON_DRAG);
+        if (!icon) return;
+        e.preventDefault();
+        addIcon(icon, { x: e.clientX, y: e.clientY });
+      }}
+    >
       <svg
         ref={svg}
         aria-label="Whiteboard"
@@ -510,7 +561,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
           </button>
         </div>
         <div className="pointer-events-auto max-w-full">
-          <Toolbar tool={tool} onTool={(t) => { setTool(t); if (t !== "select") setSelection([]); }} onImage={() => picker.current?.click()} />
+          <Toolbar tool={tool} onTool={(t) => { setTool(t); if (t !== "select") setSelection([]); }} onImage={() => picker.current?.click()} onIcons={() => setShowIcons(!showIcons)} iconsOpen={showIcons} />
         </div>
         <div className={`pointer-events-auto flex items-center gap-1 p-1.5 ${panel}`}>
           <button onClick={() => zoomCentre(1 / 1.2)} aria-label="Zoom out" className={small}>&minus;</button>
@@ -519,6 +570,8 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
           <Button variant="soft" onClick={() => fit()} title="Show everything (Shift+1)">Fit</Button>
         </div>
       </div>
+
+      {showIcons && <IconLibrary onPick={addIcon} onClose={() => setShowIcons(false)} />}
 
       <input
         ref={picker}

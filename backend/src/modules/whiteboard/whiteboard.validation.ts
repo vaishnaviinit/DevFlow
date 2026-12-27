@@ -11,7 +11,7 @@ const color = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/);
 
 // everything that describes one item on the board
 export const elementDataSchema = z.object({
-  type: z.enum(["pen", "highlighter", "line", "arrow", "rect", "ellipse", "diamond", "text", "sticky", "image", "frame"]),
+  type: z.enum(["pen", "highlighter", "line", "arrow", "rect", "ellipse", "diamond", "text", "sticky", "image", "icon", "frame"]),
   x: number,
   y: number,
   w: number,
@@ -26,6 +26,7 @@ export const elementDataSchema = z.object({
   text: z.string().max(2000),
   points: z.array(z.tuple([number, number])).max(1500).optional(),
   fileId: z.string().max(40).optional(), // for pictures
+  icon: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(), // a library icon
   startId: id.optional(), // an arrow can hold on to a shape
   endId: id.optional(),
   locked: z.boolean().optional(),
