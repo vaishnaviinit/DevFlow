@@ -11,7 +11,7 @@ from app import config, db, main
 from app.ingest import indexer
 from app.ingest.chunker import Section
 from app.ingest.sources import Source
-from app.rag import llm, prompt, snapshot, vectors
+from app.rag import documents, llm, prompt, snapshot, vectors
 from app.tokens import llm_count
 
 DOCS = {
@@ -62,6 +62,7 @@ def test_snapshot_marks_overdue_and_says_when_cut(monkeypatch):
                 assignee_id="u1", assignee="Asha", project="Web")
     monkeypatch.setattr(snapshot, "open_tasks", lambda _: [dict(task) for _ in range(300)])
     monkeypatch.setattr(snapshot, "project_counts", lambda _: [])
+    monkeypatch.setattr(snapshot, "shared_documents", lambda _: [])
     who = dict(workspace_id="w", user_id="u1", workspace="W", name="Asha", username="a", role="OWNER")
     text = snapshot.build_snapshot(who)
     assert "OVERDUE" in text and "list cut" in text
@@ -78,6 +79,8 @@ def test_chat_api(monkeypatch, workspace):
     monkeypatch.setattr(db, "membership", lambda w, u: who if u in ("u1", "u2") else None)
     monkeypatch.setattr(snapshot, "open_tasks", lambda _: [])
     monkeypatch.setattr(snapshot, "project_counts", lambda _: [])
+    monkeypatch.setattr(snapshot, "shared_documents", lambda _: [])
+    monkeypatch.setattr(documents, "shared_documents", lambda _: [])
     monkeypatch.setattr(llm, "stream", lambda _: iter(["Render ", "[1]"]))
     monkeypatch.setattr(llm, "rewrite", lambda q, _: q)
     monkeypatch.setattr(config, "GROQ_API_KEY", "fake")
@@ -98,3 +101,35 @@ def test_chat_api(monkeypatch, workspace):
     assert client.post(url, json={**body, "conversationId": mine[0]["id"]},
                        headers=token("u2")).status_code == 404
     assert client.delete(one, headers=token()).status_code == 204
+
+
+FILES = [{"id": "2", "name": "BASIC (1).pdf"}, {"id": "1", "name": "Launch plan.docx"}]
+
+
+@pytest.mark.parametrize("question, expected", [
+    ("Summarise the latest shared document", "2"),
+    ("describe the pdf", "2"),
+    ("what is the basic pdf about?", "2"),
+    ("give me an overview of the launch plan", "1"),
+    ("describe the decoders in the pdf", None),  # a topic: search instead
+    ("what is mongodb", None),
+    ("explain basic sql", None),
+])
+def test_which_questions_want_a_whole_document(question, expected):
+    found = documents.wanted_document(question, FILES)
+    assert (found and found["id"]) == expected
+
+
+def test_excerpts_cover_the_whole_document(monkeypatch):
+    pages = [f"Page number {n} talks about topic {n}. " * 30 for n in range(60)]
+    source = Source("file:big", "document", "big.pdf", "/", "1",
+                    lambda: [Section(text, f"page {n}") for n, text in enumerate(pages)])
+    monkeypatch.setattr(indexer, "load_sources", lambda _: [source])
+    indexer.sync("w4")
+
+    chunks, note = documents.excerpts("w4", {"id": "big", "name": "big.pdf"})
+    numbers = [int(c["location"].split()[1]) for c in chunks]
+    assert len(chunks) == documents.EXCERPTS
+    assert numbers == sorted(numbers) and numbers[0] == 0 and numbers[-1] == 59
+    _, listed = prompt.build("summarise", note, chunks, [])
+    assert len(listed) == documents.EXCERPTS  # all of them fit in the budget

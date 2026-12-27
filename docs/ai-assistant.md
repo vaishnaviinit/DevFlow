@@ -42,6 +42,14 @@ same login token.
 5. **Add live data.** Today's date, the user's name and role, task counts, and open tasks are read from the database.
 6. **Answer.** The model receives the rules, recent conversation, live data, numbered sources, and the question.
 
+## Whole-Document Questions
+
+A question such as "summarise the latest document" cannot be answered by search,
+because those words are not in the document. For these, the assistant takes ten
+excerpts spread from the start to the end of the file and summarises them. The
+result is a summary of samples, so details of a long document can be missed.
+Ask about a specific topic to search inside it.
+
 ## What Is Indexed
 
 | Source | Notes |

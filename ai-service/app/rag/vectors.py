@@ -100,6 +100,18 @@ def add_chunks(workspace_id: str, payloads: list[dict]):
         _client().upsert(_collection(workspace_id), points=points)
 
 
+def document_chunks(workspace_id: str, source_id: str) -> list[dict]:
+    """All pieces of one source, in reading order."""
+    only = models.Filter(
+        must=[models.FieldCondition(key="source_id", match=models.MatchValue(value=source_id))]
+    )
+    with _lock:
+        points, _ = _client().scroll(
+            _collection(workspace_id), scroll_filter=only, limit=10_000, with_payload=True
+        )
+    return sorted((p.payload for p in points), key=lambda p: p["order"])
+
+
 def search(workspace_id: str, question: str) -> list[dict]:
     """Hybrid search, then a second model reorders the results."""
     dense = next(iter(_dense().embed([QUERY_PREFIX + question]))).tolist()
@@ -133,14 +145,13 @@ def search(workspace_id: str, question: str) -> list[dict]:
     )
 
     results: list[dict] = []
+    extra: list[dict] = []
     per_source: dict[str, int] = {}
     for index in order:
         payload = payloads[index]
         source = payload["source_id"]
-        if per_source.get(source, 0) >= config.MAX_CHUNKS_PER_SOURCE:
-            continue
         per_source[source] = per_source.get(source, 0) + 1
-        results.append(payload)
-        if len(results) == config.MAX_SOURCES:
-            break
-    return results
+        (results if per_source[source] <= config.MAX_CHUNKS_PER_SOURCE else extra).append(payload)
+    # Variety first. If there is room left, take more from the same source,
+    # which matters when the answer is all inside one long document.
+    return (results + extra)[: config.MAX_SOURCES]

@@ -9,6 +9,9 @@ from .. import config
 from ..tokens import llm_cut
 
 
+CITATION_BRACKETS = str.maketrans("【】", "[]")
+
+
 @lru_cache(maxsize=1)
 def _client() -> Groq:
     return Groq(api_key=config.GROQ_API_KEY, timeout=60, max_retries=1)
@@ -57,6 +60,7 @@ def stream(messages: list[dict]) -> Iterator[str]:
             continue
         finish = part.choices[0].finish_reason or finish
         if part.choices[0].delta.content:
-            yield part.choices[0].delta.content
+            # gpt-oss sometimes cites as 【1】, but the page looks for [1]
+            yield part.choices[0].delta.content.translate(CITATION_BRACKETS)
     if finish == "length":
         yield "\n\n(The answer was cut off because it reached the length limit.)"

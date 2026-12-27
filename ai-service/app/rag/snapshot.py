@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from .. import config, db
 from ..tokens import llm_count
+from .documents import shared_documents
 
 
 def open_tasks(workspace_id: str) -> list[dict]:
@@ -78,6 +79,10 @@ def build_snapshot(member: dict) -> str:
         f"- {p['title']} [{p['status']}]: {p['todo']}/{p['doing']}/{p['review']}/{p['done']}"
         for p in project_counts(workspace_id)
     ]
+    files = shared_documents(workspace_id)
+    if files:
+        lines.append(f"Shared documents ({len(files)}), newest first:")
+        lines += [f"- {f['name']}, shared {f['at']:%Y-%m-%d}" for f in files[:8]]
     lines.append("Open tasks, the asking user's first:")
 
     used = llm_count("\n".join(lines))

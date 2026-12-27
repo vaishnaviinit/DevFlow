@@ -14,7 +14,7 @@ from .extract import Unreadable
 from .sources import load_sources
 
 # change this when chunking or the models change, to rebuild everything
-INDEX_VERSION = "1"
+INDEX_VERSION = "2"
 
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -49,8 +49,9 @@ def sync(workspace_id: str) -> dict:
                             "link": source.link,
                             "location": c.location,
                             "text": c.text,
+                            "order": order,  # position inside the source
                         }
-                        for c in chunks
+                        for order, c in enumerate(chunks)
                     ],
                 )
             # saved last: if something failed above, we try again next time

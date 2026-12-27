@@ -16,7 +16,7 @@ Rules:
 - Be specific and brief. Use names, dates and task titles.
 - Write plain text. Short lists starting with "- " are fine. No tables or headings.
 - You can only read. If asked to create or change something, say you cannot and tell the user where to do it.
-- General software questions that are not about this workspace may be answered from your own knowledge; say that it is general advice."""
+- General software questions may be answered from your own knowledge; say that it is general information. This includes "what is X?" for a technology, even when the workspace only mentions its name."""
 
 
 def _source_text(number: int, chunk: dict) -> str:

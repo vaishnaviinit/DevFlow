@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from . import config, store
 from .auth import member
 from .ingest import indexer
-from .rag import llm, prompt, snapshot, vectors
+from .rag import documents, llm, prompt, snapshot, vectors
 
 log = logging.getLogger("assistant")
 
@@ -63,10 +63,17 @@ def _answer(body: Question, who: dict):
         history = store.messages(body.conversationId) if body.conversationId else []
         question = body.question.strip()
         yield _event("status", "Searching")
-        chunks = vectors.search(who["workspace_id"], llm.rewrite(question, history))
-        messages, sources = prompt.build(
-            question, snapshot.build_snapshot(who), chunks, history
+        query = llm.rewrite(question, history)
+        live = snapshot.build_snapshot(who)
+        wanted = documents.wanted_document(
+            query, documents.shared_documents(who["workspace_id"])
         )
+        if wanted:
+            chunks, note = documents.excerpts(who["workspace_id"], wanted)
+            live += f"\n\n{note}"
+        else:
+            chunks = vectors.search(who["workspace_id"], query)
+        messages, sources = prompt.build(question, live, chunks, history)
         yield _event("sources", sources)
 
         answer = ""
