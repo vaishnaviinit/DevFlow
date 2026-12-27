@@ -12,7 +12,9 @@
 - `@username` mentions are highlighted.
 - Authors can edit and delete their messages. Owners and admins can delete any message.
 
-Not built: direct messages, extra channels, unread counts, mention notifications, file attachments.
+Images, documents, and voice notes are described in [files.md](files.md), and unread counts in [notifications.md](notifications.md).
+
+Not built: direct messages and extra channels.
 
 ---
 

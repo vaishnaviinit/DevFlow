@@ -38,6 +38,27 @@ export interface ChatMessage {
   editedAt: string | null;
   deletedAt: string | null;
   sender: { id: string; name: string; username: string };
+  attachments: Attachment[];
+}
+
+export interface Attachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  kind: "IMAGE" | "DOCUMENT" | "AUDIO";
+}
+
+export interface AppNotification {
+  id: string;
+  type: "MENTION" | "TASK_ASSIGNED";
+  preview: string;
+  readAt: string | null;
+  createdAt: string;
+  workspaceId: string;
+  projectId: string | null;
+  actor: { name: string };
+  workspace: { name: string };
 }
 
 export interface Invite {

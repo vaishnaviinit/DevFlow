@@ -14,6 +14,9 @@ model User {
   // short public name like "asha_v", used in chat and invites
   username     String            @unique
   messages     Message[]
+  notifications     Notification[] @relation("NotificationUser")
+  sentNotifications Notification[] @relation("NotificationActor")
+  attachments       Attachment[]
   passwordHash String
   avatar       String?
   bio          String?
@@ -50,6 +53,8 @@ model Workspace {
   projects    Project[]
   invites     Invite[]
   messages    Message[]
+  notifications Notification[]
+  attachments   Attachment[]
 }
 
 model WorkspaceMember {
@@ -58,6 +63,8 @@ model WorkspaceMember {
   userId      String
   role        WorkspaceRole @default(MEMBER)
   joinedAt    DateTime      @default(now())
+  // messages newer than this are "unread"
+  lastReadAt  DateTime      @default(now())
   user        User          @relation(fields: [userId], references: [id])
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
 
@@ -185,7 +192,59 @@ model Message {
   deletedAt   DateTime?
   workspace   Workspace @relation(fields: [workspaceId], references: [id])
   sender      User      @relation(fields: [senderId], references: [id])
+  attachments Attachment[]
 
   @@unique([senderId, clientId])
   @@index([workspaceId, createdAt])
+}
+
+// "You were mentioned" or "a task was given to you".
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String // who should see it
+  actorId     String // who caused it
+  workspaceId String
+  type        NotificationType
+  preview     String // short text, like the message or the task title
+  messageId   String?
+  taskId      String?
+  projectId   String?
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+  user        User             @relation("NotificationUser", fields: [userId], references: [id])
+  actor       User             @relation("NotificationActor", fields: [actorId], references: [id])
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([messageId])
+}
+
+enum NotificationType {
+  MENTION
+  TASK_ASSIGNED
+}
+
+// A file shared in chat. The file itself is on disk, this is its record.
+model Attachment {
+  id          String         @id @default(cuid())
+  workspaceId String
+  uploaderId  String
+  messageId   String? // empty until the message is sent
+  fileName    String
+  mimeType    String
+  size        Int
+  kind        AttachmentKind
+  storageKey  String         @unique // random name on disk
+  createdAt   DateTime       @default(now())
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id])
+  uploader    User           @relation(fields: [uploaderId], references: [id])
+  message     Message?       @relation(fields: [messageId], references: [id])
+
+  @@index([messageId])
+}
+
+enum AttachmentKind {
+  IMAGE
+  DOCUMENT
+  AUDIO
 }

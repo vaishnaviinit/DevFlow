@@ -5,6 +5,7 @@ import { env } from "../config/env";
 import { prisma } from "../config/prisma";
 import { verifyAccessToken } from "../utils/jwt";
 import { userRoom, workspaceRoom } from "./rooms";
+import { setIo } from "./emit";
 import { announcePresence, registerChatHandlers } from "../modules/chat/chat.socket";
 
 // Live updates and chat. For data changes the server only says "something changed in this workspace".
@@ -21,6 +22,7 @@ export const startRealtime = (server: HttpServer) => {
     cors: { origin: env.corsOrigins },
     maxHttpBufferSize: 100_000, // no message needs more than this
   });
+  setIo(io);
 
   // only logged in users may connect
   io.use((socket, next) => {

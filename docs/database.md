@@ -170,6 +170,33 @@ model Message {
   @@index([workspaceId, createdAt])
 }
 
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  actorId     String
+  workspaceId String
+  type        NotificationType // MENTION, TASK_ASSIGNED
+  preview     String
+  messageId   String?
+  taskId      String?
+  projectId   String?
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+}
+
+model Attachment {
+  id          String         @id @default(cuid())
+  workspaceId String
+  uploaderId  String
+  messageId   String?
+  fileName    String
+  mimeType    String
+  size        Int
+  kind        AttachmentKind // IMAGE, DOCUMENT, AUDIO
+  storageKey  String         @unique
+  createdAt   DateTime       @default(now())
+}
+
 enum WorkspaceRole {
   OWNER
   ADMIN
@@ -301,6 +328,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
 | `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
+| `..._notifications_and_attachments` | Added the `Notification` and `Attachment` models and `WorkspaceMember.lastReadAt` |
 | `..._usernames_and_chat` | Added a unique `User.username` (filled in for existing accounts) and the `Message` model |
 | `..._profile_and_email_tokens` | Added `User.emailVerifiedAt`, the `EmailToken` model, and the `EmailTokenType` enum |
 | `..._invite_links` | Added the `Invite` model (hashed code, role, expiry, use count) |

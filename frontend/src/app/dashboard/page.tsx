@@ -13,6 +13,9 @@ import { Overview } from "@/components/dashboard/overview";
 import { JoinDialog } from "@/components/dashboard/join-dialog";
 import { WorkspaceSettings } from "@/components/dashboard/workspace-settings";
 import { VerifyBanner } from "@/components/verify-banner";
+import { Badge } from "@/components/badge";
+import { NotificationBell } from "@/components/notification-bell";
+import { useUnread } from "@/lib/unread";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -75,6 +78,7 @@ function Dashboard({ user }: { user: User }) {
     if (current) sessionStorage.setItem("devflow.workspace", current.id);
   }, [current]);
 
+  const unread = useUnread();
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -93,7 +97,10 @@ function Dashboard({ user }: { user: User }) {
                   aria-current={workspace.id === current?.id}
                   className="w-full cursor-pointer truncate rounded-xl px-3 py-2 text-left text-sm text-paper/75 hover:bg-white/10 aria-[current=true]:bg-forest aria-[current=true]:font-semibold aria-[current=true]:text-white"
                 >
-                  {workspace.name}
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate">{workspace.name}</span>
+                    <Badge count={unread.chat[workspace.id] ?? 0} />
+                  </span>
                 </button>
               </li>
             ))}
@@ -129,14 +136,18 @@ function Dashboard({ user }: { user: User }) {
             <h1 className="font-display text-3xl font-semibold">{current?.name ?? "Your dashboard"}</h1>
             {current?.description && <p className="mt-1 text-muted">{current.description}</p>}
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          <NotificationBell />
           {current && (
-            <div className="flex gap-2">
-              <Link href={`/dashboard/chat/${current.id}`} className="rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+            <>
+              <Link href={`/dashboard/chat/${current.id}`} className="flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-dark">
                 Team chat
+                <Badge count={unread.chat[current.id] ?? 0} />
               </Link>
               <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
-            </div>
+            </>
           )}
+          </div>
         </header>
 
         {error && <ErrorNote>{error}</ErrorNote>}

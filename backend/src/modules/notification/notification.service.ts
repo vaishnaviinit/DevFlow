@@ -1,0 +1,157 @@
+import { NotificationType, Prisma } from "@prisma/client";
+import { prisma } from "../../config/prisma";
+import { sendToUser } from "../../realtime/emit";
+
+const PREVIEW_LENGTH = 140;
+
+// you only see notifications of workspaces you still belong to
+const visibleTo = (userId: string): Prisma.NotificationWhereInput => ({
+  userId,
+  workspace: { deletedAt: null, members: { some: { userId } } },
+});
+
+// tells the user's open tabs to load the counts again
+const changed = (userId: string) => sendToUser(userId, "notifications:changed");
+
+interface NewNotification {
+  type: NotificationType;
+  actorId: string;
+  workspaceId: string;
+  preview: string;
+  messageId?: string;
+  taskId?: string;
+  projectId?: string;
+}
+
+const create = async (userIds: string[], data: NewNotification) => {
+  // nobody needs a notification about what they did themselves
+  const receivers = userIds.filter((id) => id !== data.actorId);
+  if (receivers.length === 0) return;
+
+  await prisma.notification.createMany({
+    data: receivers.map((userId) => ({
+      ...data,
+      userId,
+      preview: data.preview.slice(0, PREVIEW_LENGTH),
+    })),
+  });
+  receivers.forEach(changed);
+};
+
+// finds the @usernames in a chat message and tells those members
+export const notifyMentions = async (message: {
+  id: string;
+  workspaceId: string;
+  senderId: string;
+  body: string;
+}) => {
+  const names = [...message.body.matchAll(/@([a-z0-9_]{3,20})/gi)].map((m) => m[1].toLowerCase());
+  if (names.length === 0) return;
+
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId: message.workspaceId, user: { username: { in: names } } },
+    select: { userId: true },
+  });
+
+  await create(members.map((m) => m.userId), {
+    type: "MENTION",
+    actorId: message.senderId,
+    workspaceId: message.workspaceId,
+    preview: message.body,
+    messageId: message.id,
+  });
+};
+
+export const notifyTaskAssigned = async (
+  actorId: string,
+  workspaceId: string,
+  task: { id: string; projectId: string; title: string; assigneeId: string | null }
+) => {
+  if (!task.assigneeId) return;
+  await create([task.assigneeId], {
+    type: "TASK_ASSIGNED",
+    actorId,
+    workspaceId,
+    preview: task.title,
+    taskId: task.id,
+    projectId: task.projectId,
+  });
+};
+
+// a deleted message or task must not live on inside a notification
+export const removeNotifications = async (where: { messageId: string } | { taskId: string }) => {
+  const rows = await prisma.notification.findMany({ where, select: { userId: true } });
+  if (rows.length === 0) return;
+  await prisma.notification.deleteMany({ where });
+  rows.forEach((row) => changed(row.userId));
+};
+
+export const getNotifications = async (userId: string) =>
+  prisma.notification.findMany({
+    where: visibleTo(userId),
+    orderBy: { createdAt: "desc" },
+    take: 30,
+    select: {
+      id: true,
+      type: true,
+      preview: true,
+      readAt: true,
+      createdAt: true,
+      workspaceId: true,
+      projectId: true,
+      actor: { select: { name: true } },
+      workspace: { select: { name: true } },
+    },
+  });
+
+// the numbers for the bell and for each workspace chat
+export const getUnreadCounts = async (userId: string) => {
+  const memberships = await prisma.workspaceMember.findMany({
+    where: { userId, workspace: { deletedAt: null } },
+    select: { workspaceId: true, lastReadAt: true },
+  });
+
+  const chat: Record<string, number> = {};
+  await Promise.all(
+    memberships.map(async ({ workspaceId, lastReadAt }) => {
+      chat[workspaceId] = await prisma.message.count({
+        where: {
+          workspaceId,
+          createdAt: { gt: lastReadAt },
+          senderId: { not: userId },
+          deletedAt: null,
+        },
+      });
+    })
+  );
+
+  const notifications = await prisma.notification.count({
+    where: { ...visibleTo(userId), readAt: null },
+  });
+  return { notifications, chat };
+};
+
+// without an id, everything is marked as read
+export const markRead = async (userId: string, id?: string) => {
+  await prisma.notification.updateMany({
+    where: { userId, readAt: null, ...(id ? { id } : {}) },
+    data: { readAt: new Date() },
+  });
+  changed(userId);
+};
+
+// opening a chat reads its messages, and the mentions in it
+export const markChatRead = async (userId: string, workspaceId: string) => {
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.workspaceMember.update({
+      where: { workspaceId_userId: { workspaceId, userId } },
+      data: { lastReadAt: now },
+    }),
+    prisma.notification.updateMany({
+      where: { userId, workspaceId, type: "MENTION", readAt: null },
+      data: { readAt: now },
+    }),
+  ]);
+  changed(userId);
+};

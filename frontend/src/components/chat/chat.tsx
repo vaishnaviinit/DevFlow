@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Avatar, Button, ErrorNote, Logo } from "../ui";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { AppNav } from "../app-nav";
+import { Avatar, Button, ErrorNote } from "../ui";
 import { MessageItem } from "./message-item";
+import { Composer } from "./composer";
 import { useChat } from "./use-chat";
 
 const day = (date: string) =>
@@ -16,9 +17,6 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
   const list = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const input = useRef<HTMLTextAreaElement>(null);
-  const typingSent = useRef(0);
-  const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
-
   const me = members.find((m) => m.user.id === userId);
   const canModerate = chat.workspace ? chat.workspace.role !== "MEMBER" : false;
 
@@ -27,35 +25,6 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
   useLayoutEffect(() => {
     if (atBottom.current) list.current?.scrollTo(0, list.current.scrollHeight);
   }, [messages, outgoing]);
-
-  useEffect(() => () => clearTimeout(idle.current), []);
-
-  const stopTyping = () => {
-    clearTimeout(idle.current);
-    if (typingSent.current) chat.sendTyping(false);
-    typingSent.current = 0;
-  };
-
-  // tell the others at most every 2 seconds, and stop after 3 quiet seconds
-  const type = (text: string) => {
-    setDraft(text);
-    if (!text) return stopTyping();
-    if (Date.now() - typingSent.current > 2000) {
-      typingSent.current = Date.now();
-      chat.sendTyping(true);
-    }
-    clearTimeout(idle.current);
-    idle.current = setTimeout(stopTyping, 3000);
-  };
-
-  const submit = () => {
-    const body = draft.trim();
-    if (!body) return;
-    atBottom.current = true;
-    setDraft("");
-    stopTyping();
-    chat.send(body);
-  };
 
   const mention = (username: string) => {
     setDraft((old) => `${old}${old && !old.endsWith(" ") ? " " : ""}@${username} `);
@@ -73,12 +42,7 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
 
   return (
     <div className="flex h-dvh flex-col">
-      <nav className="flex items-center justify-between bg-night px-5 py-4 sm:px-8">
-        <Logo light />
-        <Link href="/dashboard" className="text-sm font-semibold text-paper/80 hover:text-white">
-          &larr; Back to dashboard
-        </Link>
-      </nav>
+      <AppNav />
 
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
@@ -98,6 +62,8 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
               atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
             }}
             className="flex-1 overflow-y-auto px-3 py-3"
+            // pictures make the list taller after they load
+            onLoadCapture={() => atBottom.current && list.current?.scrollTo(0, list.current.scrollHeight)}
           >
             {!messages && !chat.error && <p className="px-2 text-muted">Loading messages...</p>}
             {chat.hasMore && (
@@ -145,7 +111,9 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
               })}
               {outgoing.map((o) => (
                 <li key={o.clientId} className="mt-1 pl-14 pr-2 text-sm">
-                  <span className="whitespace-pre-wrap break-words text-muted">{o.body}</span>{" "}
+                  <span className="whitespace-pre-wrap break-words text-muted">
+                    {o.body || o.attachments.map((a) => a.fileName).join(", ")}
+                  </span>{" "}
                   {o.error ? (
                     <span className="text-xs text-clay">
                       Not sent: {o.error}{" "}
@@ -166,33 +134,18 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
               {typingNames.length === 1 && `${typingNames[0]} is typing...`}
               {typingNames.length > 1 && "Several people are typing..."}
             </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
+            <Composer
+              workspaceId={workspaceId}
+              draft={draft}
+              onDraft={setDraft}
+              inputRef={input}
+              disabled={!messages}
+              onTyping={chat.sendTyping}
+              onSend={(body, files) => {
+                atBottom.current = true;
+                chat.send(body, files);
               }}
-              className="flex items-end gap-2"
-            >
-              <textarea
-                ref={input}
-                value={draft}
-                onChange={(e) => type(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter sends, Shift+Enter makes a new line
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    submit();
-                  }
-                }}
-                rows={1}
-                maxLength={2000}
-                placeholder="Write a message..."
-                aria-label="Message"
-                disabled={!messages}
-                className="max-h-32 min-w-0 flex-1 resize-none rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm [field-sizing:content] focus:border-forest"
-              />
-              <Button type="submit" disabled={!messages}>Send</Button>
-            </form>
+            />
           </div>
         </main>
 

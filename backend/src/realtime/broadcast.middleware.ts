@@ -7,7 +7,8 @@ import { notifyWorkspace } from "./socket";
 // projects, members and settings. New routes get this for free.
 export const broadcastChanges = (req: WorkspaceRequest, res: Response, next: NextFunction) => {
   res.on("finish", () => {
-    if (req.method !== "GET" && res.statusCode < 400 && req.workspace) {
+    // a route can set res.locals.quiet when its change concerns only you
+    if (req.method !== "GET" && res.statusCode < 400 && req.workspace && !res.locals.quiet) {
       notifyWorkspace(req.workspace.id).catch((error) =>
         console.error("Could not send live update:", error)
       );

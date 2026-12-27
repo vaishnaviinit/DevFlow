@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ChatMessage } from "@/lib/types";
 import { Avatar } from "../ui";
+import { AttachmentView } from "./attachment-view";
 
 // Colours the @usernames. Your own name gets a stronger colour.
 // The text is never treated as HTML, so nobody can inject code.
@@ -82,6 +83,14 @@ export function MessageItem({
             <Text body={message.body} myUsername={myUsername} />
             {message.editedAt && <span className="text-xs text-muted"> (edited)</span>}
           </p>
+        )}
+
+        {message.attachments.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-start gap-2">
+            {message.attachments.map((file) => (
+              <AttachmentView key={file.id} file={file} />
+            ))}
+          </div>
         )}
       </div>
 

@@ -9,6 +9,8 @@ import workspaceRoutes from "./modules/workspace/workspace.routes";
 import projectRoutes from "./modules/project/project.routes";
 import taskRoutes from "./modules/task/task.routes";
 import chatRoutes from "./modules/chat/chat.routes";
+import notificationRoutes from "./modules/notification/notification.routes";
+import { downloadRoutes, uploadRoutes } from "./modules/file/file.routes";
 import {
   inviteRoutes,
   workspaceInviteRoutes,
@@ -56,6 +58,9 @@ app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/workspaces/:id/messages", chatRoutes);
+app.use("/api/workspaces/:id/files", uploadRoutes);
+app.use("/api/files", downloadRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/workspaces/:id/invites", workspaceInviteRoutes);
 app.use("/api/invites", inviteRoutes);
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { api, ApiError } from "@/lib/api";
 import { acquireSocket, releaseSocket, request, useLiveUpdates } from "@/lib/realtime";
-import type { ChatMessage, Member, Role, Workspace } from "@/lib/types";
+import type { Attachment, ChatMessage, Member, Role, Workspace } from "@/lib/types";
 
 // All the chat logic. The screen (chat.tsx) only draws what this returns.
 
@@ -15,6 +15,7 @@ interface Page {
 export interface Outgoing {
   clientId: string;
   body: string;
+  attachments: Attachment[];
   error?: string;
 }
 
@@ -153,6 +154,22 @@ export function useChat(workspaceId: string) {
     };
   }, [workspaceId, loadPeople, loadLatest]);
 
+  // While the chat is open on screen, new messages count as read.
+  const newestId = messages?.at(-1)?.id;
+  const readUpTo = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const markRead = () => {
+      if (!newestId || newestId === readUpTo.current || document.hidden) return;
+      readUpTo.current = newestId;
+      api(`${base}/messages/read`, { method: "POST" }).catch(() => {
+        readUpTo.current = undefined; // try again next time
+      });
+    };
+    markRead();
+    document.addEventListener("visibilitychange", markRead);
+    return () => document.removeEventListener("visibilitychange", markRead);
+  }, [newestId, base]);
+
   // members joined, left or changed role
   useLiveUpdates((changedId) => {
     if (!changedId || changedId === workspaceId) loadPeople();
@@ -160,11 +177,16 @@ export function useChat(workspaceId: string) {
 
   // Shows the message right away, then waits for the server. Trying again
   // uses the same clientId, so it can never be saved twice.
-  const deliver = async (clientId: string, body: string) => {
+  const deliver = async ({ clientId, body, attachments }: Outgoing) => {
     const socket = socketRef.current!;
-    setOutgoing((old) => [...old.filter((o) => o.clientId !== clientId), { clientId, body }]);
+    setOutgoing((old) => [...old.filter((o) => o.clientId !== clientId), { clientId, body, attachments }]);
     try {
-      const message = await request<ChatMessage>(socket, "chat:send", { workspaceId, clientId, body });
+      const message = await request<ChatMessage>(socket, "chat:send", {
+        workspaceId,
+        clientId,
+        body,
+        attachmentIds: attachments.map((a) => a.id),
+      });
       setMessages((old) => old && merge(old, [message]));
       setOutgoing((old) => old.filter((o) => o.clientId !== clientId));
     } catch (err) {
@@ -203,8 +225,9 @@ export function useChat(workspaceId: string) {
     connected,
     error,
     loadOlder,
-    send: (body: string) => deliver(crypto.randomUUID(), body),
-    retry: (o: Outgoing) => deliver(o.clientId, o.body),
+    send: (body: string, attachments: Attachment[]) =>
+      deliver({ clientId: crypto.randomUUID(), body, attachments }),
+    retry: (o: Outgoing) => deliver(o),
     edit: (messageId: string, body: string) => change("chat:edit", { messageId, body }),
     remove: (messageId: string) => change("chat:delete", { messageId }),
     sendTyping,

@@ -27,6 +27,8 @@ Done and working today.
 - [x] Live updates over Socket.IO
 - [x] Usernames
 - [x] Workspace chat with presence, typing, mentions, edit, and delete
+- [x] In-app notifications and unread counts
+- [x] Image, document, and voice note sharing
 - [x] Edit, delete, leave, and ownership transfer screens
 - [x] Profile page, password change, email verification, and password reset
 - [x] PostgreSQL and Prisma set up with migrations
@@ -58,11 +60,11 @@ The immediate focus: build the remaining core collaboration features and complet
 
 Bigger features that build on the core.
 
-- [ ] Direct messages and unread counts
+- [ ] Direct messages
 - [ ] Redis for caching, shared rate limiting, and socket scaling
 - [ ] Collaborative whiteboard with real-time multi-user editing
 - [ ] GitHub integration: sign-in, repository, pull request, and issue sync
-- [ ] Notifications: in-app feed with read state and delivery
+- [ ] Email and push notifications
 - [ ] Background workers for email, GitHub sync, and notifications
 
 ---
@@ -94,7 +96,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- The next large item is notifications.
+- The next items are deployment and object storage for files.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---

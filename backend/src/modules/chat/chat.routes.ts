@@ -9,5 +9,6 @@ import * as chat from "./chat.controller";
 const router = Router({ mergeParams: true });
 
 router.get("/", authenticate, authorize(), chat.history);
+router.post("/read", authenticate, authorize(), chat.read);
 
 export default router;

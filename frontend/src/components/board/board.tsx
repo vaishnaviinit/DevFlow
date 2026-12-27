@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/realtime";
 import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
 import type { Member, Project, Role, Task, TaskStatus, User } from "@/lib/types";
-import { Avatar, Button, ErrorNote, Logo } from "../ui";
+import { AppNav } from "../app-nav";
+import { Avatar, Button, ErrorNote } from "../ui";
 import { TaskDialog } from "./task-dialog";
 import { ProjectSettings } from "./project-settings";
 import { FilterBar, matches, noFilters } from "./filters";
@@ -89,12 +89,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
 
   return (
     <div className="min-h-screen">
-      <nav className="flex items-center justify-between bg-night px-5 py-4 sm:px-8">
-        <Logo light />
-        <Link href="/dashboard" className="text-sm font-semibold text-paper/80 hover:text-white">
-          &larr; Back to dashboard
-        </Link>
-      </nav>
+      <AppNav />
 
       <main className="p-5 sm:p-8">
         {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}

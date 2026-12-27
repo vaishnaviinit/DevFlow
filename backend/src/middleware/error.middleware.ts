@@ -42,6 +42,12 @@ export const errorHandler = (
     return;
   }
 
+  // thrown when an upload or body is over the size limit
+  if ((err as { type?: string } | null)?.type === "entity.too.large") {
+    res.status(413).json({ success: false, message: "That file is too big" });
+    return;
+  }
+
   // Unexpected error — log for observability, hide details from the client.
   // eslint-disable-next-line no-console
   console.error("Unhandled error:", err);

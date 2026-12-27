@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { Conflict, Forbidden, NotFound } from "../../utils/app-error";
+import { BadRequest, Conflict, Forbidden, NotFound } from "../../utils/app-error";
+import { attachmentSelect, deleteFilesOfMessage } from "../file/file.service";
+import { notifyMentions, removeNotifications } from "../notification/notification.service";
 import { loadMembership } from "../workspace/workspace.service";
 import type { SendInput } from "./chat.validation";
 
@@ -18,11 +20,13 @@ const messageSelect = {
   editedAt: true,
   deletedAt: true,
   sender: { select: { id: true, name: true, username: true } },
+  attachments: { select: attachmentSelect },
 } satisfies Prisma.MessageSelect;
 
-// the text of a deleted message is never sent out again
-const hideDeleted = <T extends { body: string; deletedAt: Date | null }>(message: T) =>
-  message.deletedAt ? { ...message, body: "" } : message;
+// the text and files of a deleted message are never sent out again
+const hideDeleted = <T extends { body: string; deletedAt: Date | null; attachments: unknown[] }>(
+  message: T
+) => (message.deletedAt ? { ...message, body: "", attachments: [] } : message);
 
 // Newest page first. "before" is the id of the oldest message you already have.
 export const getMessages = async (workspaceId: string, before?: string) => {
@@ -44,15 +48,39 @@ export const createMessage = async (userId: string, input: SendInput) => {
   await loadMembership(input.workspaceId, userId);
 
   try {
-    return await prisma.message.create({
-      data: {
-        workspaceId: input.workspaceId,
-        senderId: userId,
-        clientId: input.clientId,
-        body: input.body,
-      },
-      select: messageSelect,
+    // the message and its files are saved together or not at all
+    const message = await prisma.$transaction(async (tx) => {
+      const { id } = await tx.message.create({
+        data: {
+          workspaceId: input.workspaceId,
+          senderId: userId,
+          clientId: input.clientId,
+          body: input.body,
+        },
+      });
+
+      // only your own unsent files from this workspace can be attached
+      const attached = await tx.attachment.updateMany({
+        where: {
+          id: { in: input.attachmentIds },
+          uploaderId: userId,
+          workspaceId: input.workspaceId,
+          messageId: null,
+        },
+        data: { messageId: id },
+      });
+      if (attached.count !== input.attachmentIds.length) {
+        throw BadRequest("A file could not be attached, please add it again");
+      }
+
+      return tx.message.findUniqueOrThrow({ where: { id }, select: messageSelect });
     });
+
+    // the message is saved, a failed notification must not undo that
+    notifyMentions({ ...message, senderId: userId }).catch((error) =>
+      console.error("Could not notify mentions:", error)
+    );
+    return message;
   } catch (error) {
     // P2002: we already saved this one, the browser just sent it again
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -104,5 +132,7 @@ export const deleteMessage = async (userId: string, messageId: string) => {
     data: { deletedAt: new Date() },
     select: messageSelect,
   });
+  await deleteFilesOfMessage(messageId);
+  await removeNotifications({ messageId });
   return hideDeleted(deleted);
 };

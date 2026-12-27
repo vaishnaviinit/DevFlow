@@ -17,13 +17,15 @@ export class ApiError extends Error {
 
 const send = async (path: string, method: string, body?: unknown, token?: string) => {
   try {
+    // a file is sent as it is, everything else as JSON
+    const isFile = body instanceof Blob;
     return await fetch(BASE_URL + path, {
       method,
       headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(body ? { "Content-Type": isFile ? "application/octet-stream" : "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: isFile ? body : body ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError("Cannot reach the server. Is the backend running?", 0);
@@ -78,11 +80,8 @@ const refresh = (expiredToken: string) => {
   return refreshing;
 };
 
-// For pages that need a logged in user.
-export const api = async <T>(
-  path: string,
-  { method = "GET", body }: { method?: string; body?: unknown } = {}
-): Promise<T> => {
+// Sends a request as the logged in user.
+const sendAsUser = async (path: string, method: string, body?: unknown) => {
   const token = getSession()?.token;
   let res = await send(path, method, body, token);
 
@@ -90,7 +89,20 @@ export const api = async <T>(
   if (res.status === 401 && token && (await refresh(token))) {
     res = await send(path, method, body, getSession()?.token);
   }
-  return read<T>(res);
+  return res;
+};
+
+// For pages that need a logged in user.
+export const api = async <T>(
+  path: string,
+  { method = "GET", body }: { method?: string; body?: unknown } = {}
+): Promise<T> => read<T>(await sendAsUser(path, method, body));
+
+// Files need the login too, so we cannot just put their address in <img src>.
+export const downloadFile = async (fileId: string): Promise<Blob> => {
+  const res = await sendAsUser(`/files/${fileId}`, "GET");
+  if (!res.ok) await read(res); // throws with the server's message
+  return res.blob();
 };
 
 export const signIn = async (

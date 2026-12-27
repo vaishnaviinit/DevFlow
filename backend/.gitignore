@@ -3,3 +3,6 @@ node_modules
 .env
 
 /src/generated/prisma
+
+# files people upload in chat
+/uploads

@@ -33,6 +33,9 @@ const envSchema = z.object({
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 
   // where the website is, used to build the links inside emails
+  // folder for files shared in chat
+  UPLOAD_DIR: z.string().default("uploads"),
+
   APP_URL: z.string().default("http://localhost:3000"),
   // like smtps://user:password@smtp.example.com:465
   // if empty, emails are printed in the terminal (only for development)
