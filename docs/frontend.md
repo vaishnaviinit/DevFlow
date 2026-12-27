@@ -54,6 +54,7 @@ frontend/src/
 │   ├── color-picker.tsx      # Project colours
 │   ├── board/
 │   │   ├── board.tsx         # Columns, cards, drag and drop
+│   │   ├── filters.tsx       # Search and filters
 │   │   ├── task-dialog.tsx   # Create and edit a task
 │   │   ├── project-settings.tsx    # Edit and delete a project
 │   │   └── date-picker.tsx   # Calendar for the due date
@@ -67,6 +68,7 @@ frontend/src/
 └── lib/
     ├── api.ts                # All backend calls and token refresh
     ├── invite.ts             # Invite code helpers
+    ├── realtime.ts           # Live updates (see realtime.md)
     ├── session.ts            # Who is logged in
     ├── task-status.ts        # Column names, colours, due dates
     └── types.ts              # Shapes of backend data
@@ -125,8 +127,6 @@ The frontend will call the backend's REST API (see [api.md](api.md)). The key po
 ## Future Improvements
 
 - Ordering cards inside a column.
-- Live updates when a teammate changes the board.
-- Task search and filtering.
 - Editing and deleting workspaces and projects.
 - A single backend endpoint for workspace tasks. The dashboard currently makes one request per project.
 - Frontend tests.

@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { useLiveUpdates } from "@/lib/realtime";
 import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
 import type { Member, Project, Role, Task, TaskStatus, User } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Logo } from "../ui";
 import { TaskDialog } from "./task-dialog";
 import { ProjectSettings } from "./project-settings";
+import { FilterBar, matches, noFilters } from "./filters";
 
 // The task board of one project: four columns, and cards you can drag.
 
@@ -38,15 +40,28 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
   const [editing, setEditing] = useState(false);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
 
-  useEffect(() => {
-    let ignore = false;
+  const [filters, setFilters] = useState(noFilters);
+
+  // each load gets a number, so a slow old answer cannot replace a newer one
+  const latestLoad = useRef(0);
+  const load = () => {
+    const mine = ++latestLoad.current;
     loadBoard(projectId)
-      .then((result) => !ignore && setData(result))
-      .catch((err: ApiError) => !ignore && setError(err.message));
-    return () => {
-      ignore = true;
-    };
-  }, [projectId]);
+      .then((result) => mine === latestLoad.current && setData(result))
+      .catch((err: ApiError) => {
+        if (mine !== latestLoad.current) return;
+        // the project was deleted, or we were removed from the workspace
+        if (err.status === 403 || err.status === 404) setData(null);
+        setError(err.message);
+      });
+  };
+
+  useEffect(load, [projectId]);
+
+  // a teammate changed something, load the board again
+  useLiveUpdates((workspaceId) => {
+    if (!workspaceId || !data || workspaceId === data.project.workspaceId) load();
+  });
 
   // change the list of tasks, always starting from the newest one
   const setTasks = (change: (tasks: Task[]) => Task[]) =>
@@ -105,9 +120,18 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
               </div>
             </header>
 
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              members={data.members}
+              myId={user.id}
+              shown={data.tasks.filter((t) => matches(t, filters)).length}
+              total={data.tasks.length}
+            />
+
             <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {statuses.map((column) => {
-                const cards = data.tasks.filter((t) => t.status === column.key);
+                const cards = data.tasks.filter((t) => t.status === column.key && matches(t, filters));
                 return (
                   <section
                     key={column.key}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { useLiveUpdates } from "@/lib/realtime";
 import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
 import type { Member, Project, Task, TaskStatus, User, Workspace } from "@/lib/types";
 import { Button, ErrorNote } from "../ui";
@@ -43,6 +44,11 @@ export function Overview({ workspace, user }: { workspace: Workspace; user: User
     loadWorkspace(workspace.id)
       .then(setData)
       .catch((err: ApiError) => setError(err.message));
+
+  // a teammate changed something in this workspace
+  useLiveUpdates((changedId) => {
+    if (!changedId || changedId === workspace.id) reload();
+  });
 
   // The parent gives this component a new "key" for every workspace,
   // so we always start empty and load once.

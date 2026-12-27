@@ -1,5 +1,6 @@
 import { Response } from "express";
 import * as inviteService from "./invite.service";
+import { notifyWorkspace } from "../../realtime/socket";
 import { asyncHandler } from "../../utils/async-handler";
 import { sendSuccess } from "../../utils/response";
 import { AuthRequest } from "../../middleware/auth.middleware";
@@ -40,4 +41,7 @@ export const preview = asyncHandler(async (req: AuthRequest, res: Response) => {
 export const accept = asyncHandler(async (req: AuthRequest, res: Response) => {
   const result = await inviteService.acceptInvite(param(req, "code"), req.user!.id);
   sendSuccess(res, result);
+  notifyWorkspace(result.workspace.id).catch((error) =>
+    console.error("Could not send live update:", error)
+  );
 });

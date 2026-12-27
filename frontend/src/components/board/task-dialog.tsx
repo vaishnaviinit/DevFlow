@@ -63,10 +63,21 @@ export function TaskDialog({
       dueDate: text("dueDate") || empty,
     };
 
+    // When editing, send only what you changed. A teammate may have changed
+    // another field while this popup was open, and we must not undo that.
+    let changes: Record<string, unknown> = body;
+    if (task) {
+      const before: Record<string, unknown> = { ...task, dueDate: task.dueDate?.slice(0, 10) ?? null };
+      changes = Object.fromEntries(
+        Object.entries(body).filter(([key, value]) => value !== (before[key] ?? null))
+      );
+      if (Object.keys(changes).length === 0) return onClose();
+    }
+
     run(async () => {
       const result = await api<{ task: Task }>(task ? `/tasks/${task.id}` : "/tasks", {
         method: task ? "PATCH" : "POST",
-        body: task ? body : { ...body, projectId },
+        body: task ? changes : { ...body, projectId },
       });
       onSaved(result.task);
     });

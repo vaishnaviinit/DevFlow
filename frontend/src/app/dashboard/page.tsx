@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError, signOut } from "@/lib/api";
+import { useLiveUpdates } from "@/lib/realtime";
 import { updateUser, useSession } from "@/lib/session";
 import type { User, Workspace } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Logo } from "@/components/ui";
@@ -57,6 +58,9 @@ function Dashboard({ user }: { user: User }) {
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
   }, [load]);
+
+  // for example: you were added to a workspace, or one was renamed
+  useLiveUpdates(() => load());
 
   // get the newest profile, for example to see if the email is confirmed now
   useEffect(() => {

@@ -13,6 +13,8 @@ import {
   workspaceInviteRoutes,
 } from "./modules/invite/invite.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
+import { startRealtime } from "./realtime/socket";
+import { broadcastChanges } from "./realtime/broadcast.middleware";
 
 const app = express();
 
@@ -47,6 +49,8 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/auth", authLimiter, authRoutes);
+// must come before the routes below, so it can watch their responses
+app.use(broadcastChanges);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
@@ -57,7 +61,10 @@ app.use("/api/invites", inviteRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, () => {
   // eslint-disable-next-line no-console
   console.log(`DevFlow backend running on port ${env.PORT} [${env.NODE_ENV}]`);
 });
+
+// Socket.IO shares the same port as the API
+startRealtime(server);

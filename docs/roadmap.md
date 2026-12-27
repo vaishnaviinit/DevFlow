@@ -23,6 +23,8 @@ Done and working today.
 - [x] Frontend: task board with create, edit, move, and delete
 - [x] Frontend: invite members, change roles, and remove members
 - [x] Invite links and codes (backend and frontend)
+- [x] Task search and filtering
+- [x] Live updates over Socket.IO
 - [x] Edit, delete, leave, and ownership transfer screens
 - [x] Profile page, password change, email verification, and password reset
 - [x] PostgreSQL and Prisma set up with migrations
@@ -47,7 +49,6 @@ Done and working today.
 
 The immediate focus: build the remaining core collaboration features and complete authentication.
 
-- [ ] Frontend: task search and filtering
 
 ---
 
@@ -55,7 +56,7 @@ The immediate focus: build the remaining core collaboration features and complet
 
 Bigger features that build on the core.
 
-- [ ] Real-time chat with presence and typing indicators (Socket.IO)
+- [ ] Chat with presence and typing indicators (Socket.IO)
 - [ ] Redis for caching, shared rate limiting, and socket scaling
 - [ ] Collaborative whiteboard with real-time multi-user editing
 - [ ] GitHub integration: sign-in, repository, pull request, and issue sync
@@ -91,7 +92,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- The next item in "Next" is task search and filtering.
+- The next large item is chat, in the "Future" stage.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---

@@ -112,7 +112,7 @@ The table below is the quickest way to understand what currently works.
 | Whiteboard | Planned | Placeholder module, no logic yet |
 | GitHub Integration | Planned | Placeholder module, no logic yet |
 | Notifications | Planned | Placeholder module, no logic yet |
-| Realtime (Socket.IO) | Planned | Library installed but not yet connected |
+| Realtime (Socket.IO) | **Working** | Live updates for workspaces, projects, and tasks. See [docs/realtime.md](docs/realtime.md) |
 | AI Assistant | Planned | Separate Python service, not started |
 | Frontend | In progress | Accounts, profile, workspaces, projects, task board, invites |
 
@@ -629,7 +629,7 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 
 **Next**
 
-- [ ] Task search and filtering
+- [x] Task search and filtering, and live updates
 
 **Future**
 
