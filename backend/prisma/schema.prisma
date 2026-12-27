@@ -17,6 +17,9 @@ model User {
   githubUrl    String?
   linkedinUrl  String?
   isActive     Boolean           @default(true)
+  // empty until the user clicks the link we emailed
+  emailVerifiedAt DateTime?
+  emailTokens     EmailToken[]
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
   lastLoginAt  DateTime?
@@ -142,4 +145,24 @@ model Invite {
   creator     User          @relation("InviteCreator", fields: [createdBy], references: [id])
 
   @@index([workspaceId])
+}
+
+// A one-time link sent by email, to confirm an address or reset a password.
+// Only the hash of the token is saved.
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  type      EmailTokenType
+  tokenHash String         @unique
+  expiresAt DateTime
+  usedAt    DateTime? // set once, so a link works only one time
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+enum EmailTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
 }

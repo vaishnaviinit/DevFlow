@@ -7,11 +7,14 @@ import {
   hashRefreshToken,
   refreshTokenExpiry,
 } from "../../utils/refresh-token";
-import { Conflict, Unauthorized, NotFound } from "../../utils/app-error";
+import { Conflict, Unauthorized, NotFound, BadRequest } from "../../utils/app-error";
+import { sendVerificationEmail } from "./email-token.service";
 import type {
   RegisterInput,
   LoginInput,
   RefreshTokenInput,
+  UpdateProfileInput,
+  ChangePasswordInput,
 } from "./auth.validation";
 
 /**
@@ -28,6 +31,7 @@ const publicUserSelect = {
   githubUrl: true,
   linkedinUrl: true,
   isActive: true,
+  emailVerifiedAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -61,6 +65,11 @@ export const registerUser = async ({ name, email, password }: RegisterInput) => 
     data: { name, email, passwordHash },
     select: publicUserSelect,
   });
+
+  // not awaited: a slow or broken mail server must not stop the signup
+  sendVerificationEmail(user.id).catch((error) =>
+    console.error("Could not send verification email:", error)
+  );
 
   const tokens = await startSession(user);
   return { user, ...tokens };
@@ -152,4 +161,38 @@ export const getUserById = async (id: string) => {
     throw NotFound("User not found");
   }
   return user;
+};
+
+export const updateProfile = async (userId: string, input: UpdateProfileInput) => {
+  // Prisma skips fields that are undefined and clears fields that are null
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      name: input.name,
+      bio: input.bio,
+      avatar: input.avatar,
+      githubUrl: input.githubUrl,
+      linkedinUrl: input.linkedinUrl,
+    },
+    select: publicUserSelect,
+  });
+};
+
+// Changes the password and gives this browser new tokens. Because the refresh
+// token is replaced, any other device is logged out.
+export const changePassword = async (
+  userId: string,
+  { currentPassword, newPassword }: ChangePasswordInput
+) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  // 400 and not 401, because 401 makes the website think the login expired
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw BadRequest("Current password is wrong");
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: await bcrypt.hash(newPassword, env.BCRYPT_SALT_ROUNDS) },
+  });
+  return startSession(user);
 };

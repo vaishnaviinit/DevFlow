@@ -179,7 +179,14 @@ function ProjectCard({ project, tasks }: { project: Project; tasks: Task[] }) {
       <Link href={`/dashboard/projects/${project.id}`} className="block">
       <div className="h-2" style={{ backgroundColor: color }} />
       <div className="p-5">
-        <h3 className="truncate font-semibold">{project.title}</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="min-w-0 flex-1 truncate font-semibold">{project.title}</h3>
+          {project.status !== "ACTIVE" && (
+            <span className="rounded-full bg-line px-2 py-0.5 text-xs font-semibold capitalize text-muted">
+              {project.status.toLowerCase()}
+            </span>
+          )}
+        </div>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted">{project.description ?? "No description"}</p>
         <div className="mt-4 flex justify-between text-xs text-muted">
           <span>{tasks.length ? `${done} of ${tasks.length} tasks done` : "No tasks yet"}</span>

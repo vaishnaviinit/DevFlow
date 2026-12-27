@@ -7,6 +7,7 @@ import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
 import type { Member, Project, Role, Task, TaskStatus, User } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Logo } from "../ui";
 import { TaskDialog } from "./task-dialog";
+import { ProjectSettings } from "./project-settings";
 
 // The task board of one project: four columns, and cards you can drag.
 
@@ -34,6 +35,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Open>(null);
+  const [editing, setEditing] = useState(false);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
 
   useEffect(() => {
@@ -95,7 +97,12 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                   {data.tasks.filter((t) => t.status === "DONE").length} of {data.tasks.length} tasks done. Drag a card to move it.
                 </p>
               </div>
-              <Button onClick={() => setOpen({ status: "TODO" })}>Add task</Button>
+              <div className="flex gap-2">
+                {data.role !== "MEMBER" && (
+                  <Button variant="soft" onClick={() => setEditing(true)}>Project settings</Button>
+                )}
+                <Button onClick={() => setOpen({ status: "TODO" })}>Add task</Button>
+              </div>
             </header>
 
             <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -145,6 +152,17 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                 );
               })}
             </div>
+
+            {editing && (
+              <ProjectSettings
+                project={data.project}
+                onClose={() => setEditing(false)}
+                onSaved={(project) => {
+                  setData({ ...data, project });
+                  setEditing(false);
+                }}
+              />
+            )}
 
             {open && (
               <TaskDialog

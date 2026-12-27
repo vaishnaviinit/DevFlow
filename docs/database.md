@@ -47,6 +47,8 @@ model User {
   createdTasks    Task[]            @relation("TaskCreator")
   assignedTasks   Task[]            @relation("TaskAssignee")
   createdInvites  Invite[]          @relation("InviteCreator")
+  emailVerifiedAt DateTime?
+  emailTokens     EmailToken[]
 }
 
 model Workspace {
@@ -130,6 +132,24 @@ model Invite {
   creator     User          @relation("InviteCreator", fields: [createdBy], references: [id])
 
   @@index([workspaceId])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  type      EmailTokenType
+  tokenHash String         @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+enum EmailTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
 }
 
 enum WorkspaceRole {
@@ -263,6 +283,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
 | `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
+| `..._profile_and_email_tokens` | Added `User.emailVerifiedAt`, the `EmailToken` model, and the `EmailTokenType` enum |
 | `..._invite_links` | Added the `Invite` model (hashed code, role, expiry, use count) |
 | `..._refresh_tokens` | Added `User.refreshTokenExpiresAt` and a unique index on `User.refreshToken` |
 

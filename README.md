@@ -114,7 +114,7 @@ The table below is the quickest way to understand what currently works.
 | Notifications | Planned | Placeholder module, no logic yet |
 | Realtime (Socket.IO) | Planned | Library installed but not yet connected |
 | AI Assistant | Planned | Separate Python service, not started |
-| Frontend | In progress | Login, dashboard, task board, and team invites |
+| Frontend | In progress | Accounts, profile, workspaces, projects, task board, invites |
 
 **Status meanings:**
 
@@ -132,7 +132,7 @@ Each feature below lists its **purpose**, its **current status**, and **planned 
 
 - **Purpose:** Let users create an account, sign in, and access protected parts of the API.
 - **Now:** Email and password registration, password hashing with bcrypt, login that returns a JSON Web Token (JWT), middleware that protects routes, refresh tokens and logout, a `GET /me` endpoint that returns the currently signed-in user, request validation with Zod, and rate limiting on the auth endpoints.
-- **Planned:** Email verification, password reset, and sign-in with GitHub.
+- **Planned:** Sign-in with GitHub.
 
 > [!NOTE]
 > **JWT (JSON Web Token)** is a signed string the server gives the client after login. The client sends it back on later requests to prove who it is, so the server does not need to store a session.
@@ -526,6 +526,9 @@ The backend reads its configuration from environment variables, defined in a `.e
 | `JWT_SECRET` | The secret used to sign tokens (**at least 32 characters**) | **Yes** | a long random string |
 | `JWT_EXPIRES_IN` | How long an access token stays valid | No (default `15m`) | `15m` |
 | `REFRESH_TOKEN_DAYS` | How long a refresh token stays valid | No (default `7`) | `7` |
+| `APP_URL` | Website address used in email links | No (default `http://localhost:3000`) | `http://localhost:3000` |
+| `SMTP_URL` | Mail server; if empty, emails print in the terminal | No (needed in production) | `smtps://user:pass@host:465` |
+| `MAIL_FROM` | Sender of emails | No | `DevFlow <no-reply@example.com>` |
 | `BCRYPT_SALT_ROUNDS` | The bcrypt cost factor, between 10 and 15 | No (default `12`) | `12` |
 
 > [!WARNING]
@@ -626,7 +629,7 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 
 **Next**
 
-- [ ] Leave and transfer workspace screens in the frontend
+- [ ] Task search and filtering
 
 **Future**
 

@@ -31,6 +31,13 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
 
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
+
+  // where the website is, used to build the links inside emails
+  APP_URL: z.string().default("http://localhost:3000"),
+  // like smtps://user:password@smtp.example.com:465
+  // if empty, emails are printed in the terminal (only for development)
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default("DevFlow <no-reply@devflow.local>"),
 });
 
 const parsed = envSchema.safeParse(process.env);

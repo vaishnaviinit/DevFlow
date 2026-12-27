@@ -66,6 +66,11 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
               required
               error={fieldError("password")}
             />
+            {!isRegister && (
+              <Link href="/forgot-password" className="block text-right text-sm font-semibold text-forest hover:underline">
+                Forgot password?
+              </Link>
+            )}
             {error && !hasFieldErrors && <ErrorNote>{error.message}</ErrorNote>}
             <Button type="submit" disabled={busy} className="w-full py-3">
               {busy ? "Please wait..." : isRegister ? "Create account" : "Log in"}

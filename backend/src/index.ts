@@ -37,6 +37,9 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: "Too many requests, try again later" },
+  // These need a valid token and run often (every page load), so counting
+  // them would lock out normal users.
+  skip: (req) => ["/me", "/refresh", "/logout"].includes(req.path),
 });
 
 app.get("/health", (_req, res) => {

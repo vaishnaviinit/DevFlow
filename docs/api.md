@@ -183,6 +183,19 @@ Errors: `400` missing field, `401` unknown, used, or expired token, or deactivat
 
 Takes the same body and returns `200` with `{ "loggedOut": true }`.
 
+#### Profile and password
+
+| Method | Path | Body |
+|---|---|---|
+| `PATCH` | `/api/auth/me` | Any of `name`, `bio`, `avatar`, `githubUrl`, `linkedinUrl`. Links must be `http` or `https`; an empty string clears one |
+| `POST` | `/api/auth/change-password` | `currentPassword`, `newPassword`. Returns new tokens |
+| `POST` | `/api/auth/send-verification` | none |
+| `POST` | `/api/auth/verify-email` | `token` |
+| `POST` | `/api/auth/forgot-password` | `email`. Always `200` |
+| `POST` | `/api/auth/reset-password` | `token`, `password` |
+
+A wrong current password, or a bad, used, or expired link token, gives `400`. See [authentication.md](authentication.md#email-verification-and-password-reset).
+
 ### Workspaces — `/api/workspaces`
 
 All workspace routes require a Bearer token. Routes with an `:id` are workspace-scoped: the caller must be a member, and some actions require a minimum role. Authorization is enforced by the `authorize(...)` middleware; see [workspace.md](workspace.md) for the full model.
@@ -380,7 +393,6 @@ These reflect the [roadmap](roadmap.md) and are not implemented. Paths are indic
 
 | Area | Example endpoints |
 |---|---|
-| Auth | `POST /api/auth/forgot-password` |
 | Chat | `GET /api/workspaces/:id/messages` (plus Socket.IO events) |
 | Notifications | `GET /api/notifications`, `PATCH /api/notifications/:id/read` |
 | GitHub | `GET /api/github/repos`, `POST /api/github/connect` |

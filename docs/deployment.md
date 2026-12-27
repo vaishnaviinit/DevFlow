@@ -93,6 +93,9 @@ Set these on the backend host (Render). They are validated at startup.
 | `JWT_SECRET` | A strong secret, at least 32 characters |
 | `JWT_EXPIRES_IN` | For example, `15m` |
 | `REFRESH_TOKEN_DAYS` | For example, `7` |
+| `APP_URL` | The public website address, used in email links |
+| `SMTP_URL` | Mail server address; required to send email |
+| `MAIL_FROM` | Sender name and address |
 | `BCRYPT_SALT_ROUNDS` | For example, `12` |
 
 Full descriptions are in the [README](../README.md#environment-variables).

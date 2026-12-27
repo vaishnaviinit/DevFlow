@@ -22,12 +22,6 @@ The [roadmap](roadmap.md) lists what is planned; this document explains each pla
 
 **Depends on:** the workspace module.
 
-### Email verification and password reset
-
-**Plan:** email-based verification on registration and a reset-by-email flow. Both send email, which should run as a background job, and use short-lived codes suited to Redis with a TTL.
-
-**Depends on:** background workers and an email provider.
-
 ---
 
 ## Workspace, Project, and Task Modules

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError, signOut } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import { updateUser, useSession } from "@/lib/session";
 import type { User, Workspace } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Logo } from "@/components/ui";
 import { NewWorkspaceDialog } from "@/components/dashboard/create-dialogs";
 import { Overview } from "@/components/dashboard/overview";
 import { JoinDialog } from "@/components/dashboard/join-dialog";
+import { WorkspaceSettings } from "@/components/dashboard/workspace-settings";
+import { VerifyBanner } from "@/components/verify-banner";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -34,20 +37,32 @@ function Dashboard({ user }: { user: User }) {
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [settings, setSettings] = useState(false);
 
-  // Load the list, and load it again when you come back to this tab,
-  // so a workspace you were just invited to shows up.
-  useEffect(() => {
-    const load = () =>
+  const load = useCallback(
+    () =>
       api<{ workspaces: Workspace[] }>("/workspaces")
         .then((data) => {
           setWorkspaces(data.workspaces);
           setError("");
         })
-        .catch((err: ApiError) => setError(err.message));
+        .catch((err: ApiError) => setError(err.message)),
+    []
+  );
+
+  // Load the list, and load it again when you come back to this tab,
+  // so a workspace you were just invited to shows up.
+  useEffect(() => {
     load();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
+  }, [load]);
+
+  // get the newest profile, for example to see if the email is confirmed now
+  useEffect(() => {
+    api<{ user: User }>("/auth/me")
+      .then((data) => updateUser(data.user))
+      .catch(() => undefined);
   }, []);
 
   // show the chosen workspace, or the first one
@@ -88,11 +103,13 @@ function Dashboard({ user }: { user: User }) {
         </nav>
 
         <div className="flex items-center gap-3 border-t border-white/10 pt-4">
-          <Avatar name={user.name} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{user.name}</span>
-            <span className="block truncate text-xs text-paper/60">{user.email}</span>
-          </span>
+          <Link href="/profile" title="Your profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:opacity-80">
+            <Avatar name={user.name} />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs text-paper/60">View profile</span>
+            </span>
+          </Link>
           <button onClick={signOut} className="cursor-pointer text-sm text-paper/75 hover:text-white">
             Log out
           </button>
@@ -100,10 +117,17 @@ function Dashboard({ user }: { user: User }) {
       </aside>
 
       <main className="min-w-0 flex-1 p-5 sm:p-8">
-        <header className="mb-8">
-          <p className="text-sm text-muted">Hello, {firstName}</p>
-          <h1 className="font-display text-3xl font-semibold">{current?.name ?? "Your dashboard"}</h1>
-          {current?.description && <p className="mt-1 text-muted">{current.description}</p>}
+        {user.emailVerifiedAt === null && <VerifyBanner email={user.email} />}
+
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-muted">Hello, {firstName}</p>
+            <h1 className="font-display text-3xl font-semibold">{current?.name ?? "Your dashboard"}</h1>
+            {current?.description && <p className="mt-1 text-muted">{current.description}</p>}
+          </div>
+          {current && (
+            <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
+          )}
         </header>
 
         {error && <ErrorNote>{error}</ErrorNote>}
@@ -122,8 +146,29 @@ function Dashboard({ user }: { user: User }) {
           </div>
         )}
 
-        {current && <Overview key={current.id} workspace={current} user={user} />}
+        {/* the role is in the key, so everything reloads after a transfer */}
+        {current && <Overview key={`${current.id}-${current.role}`} workspace={current} user={user} />}
       </main>
+
+      {settings && current && (
+        <WorkspaceSettings
+          workspace={current}
+          onClose={() => setSettings(false)}
+          onUpdated={(changes) => {
+            setWorkspaces((old) => old!.map((w) => (w.id === current.id ? { ...w, ...changes } : w)));
+            setSettings(false);
+          }}
+          onTransferred={() => {
+            setSettings(false);
+            load();
+          }}
+          onGone={() => {
+            setWorkspaces((old) => old!.filter((w) => w.id !== current.id));
+            setSelectedId("");
+            setSettings(false);
+          }}
+        />
+      )}
 
       {joining && <JoinDialog onClose={() => setJoining(false)} />}
 

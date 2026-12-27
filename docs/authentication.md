@@ -30,6 +30,12 @@ This keeps scaling simple (see [system-design.md](system-design.md)), but an acc
 | `GET` | `/api/auth/me` | Yes | Return the current user |
 | `POST` | `/api/auth/refresh` | Refresh token | Get a new pair of tokens |
 | `POST` | `/api/auth/logout` | Refresh token | End the session |
+| `PATCH` | `/api/auth/me` | Yes | Update name, bio, and links |
+| `POST` | `/api/auth/change-password` | Yes | Change password, returns new tokens |
+| `POST` | `/api/auth/send-verification` | Yes | Email a verification link |
+| `POST` | `/api/auth/verify-email` | Link token | Confirm the email address |
+| `POST` | `/api/auth/forgot-password` | No | Email a reset link |
+| `POST` | `/api/auth/reset-password` | Link token | Set a new password |
 
 ---
 
@@ -219,6 +225,25 @@ Register and login return two tokens:
 
 ---
 
+## Email Verification and Password Reset
+
+Both use a random token sent by email. Only its SHA-256 hash is stored, in `EmailToken`. A link works once, and asking again cancels the previous one.
+
+| Link | Lifetime | Effect |
+|---|---|---|
+| Verify email | 24 hours | Sets `User.emailVerifiedAt` |
+| Reset password | 1 hour | Sets the password, ends the refresh session, marks the email verified |
+
+- `forgot-password` gives the same answer whether or not the account exists, and sends the email without waiting, so neither the reply nor its timing reveals which addresses are registered.
+- An unverified user is not blocked. The website shows a reminder.
+- After a reset, an access token already issued keeps working until it expires.
+
+### Sending email
+
+Set `SMTP_URL`, `MAIL_FROM`, and `APP_URL`. Without `SMTP_URL`, messages are printed in the backend terminal during development. In production they are not sent and not printed, and an error is logged.
+
+---
+
 ## Preventing Password-Hash Leakage
 
 The password hash must never leave the server. Two layers protect against this:
@@ -260,7 +285,7 @@ const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
 });
-app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api/auth", authLimiter, authRoutes); // /me, /refresh and /logout are skipped
 ```
 
 > [!WARNING]
@@ -283,7 +308,7 @@ app.use("/api/auth", authLimiter, authRoutes);
 | Security headers, CORS | In place | Helmet and restricted origins |
 | Refresh tokens, rotation, and logout | In place | Only a hash is stored; one session per user |
 | Role-based access control | In place (workspace-scoped) | `authorize()` middleware; see [workspace.md](workspace.md) |
-| Email verification, password reset | Planned | — |
+| Email verification, password reset | In place | One-time hashed links; see below |
 
 ---
 
@@ -296,10 +321,6 @@ Staying logged in on several devices needs a separate table with one row per ses
 ### Role-based access control (RBAC) — implemented for workspaces
 
 The `WorkspaceMember` model has a role field (`OWNER`, `ADMIN`, `MEMBER`). The `authorize(...)` middleware checks a caller's role for a given workspace before allowing an action, composing with `authenticate` exactly as validation does. It is the single place workspace roles are checked. See [workspace.md](workspace.md#authorization-model). Applying the same pattern to future workspace-scoped resources (projects, tasks) is the remaining work.
-
-### Email verification and password reset
-
-Both require sending email, which should run as a background job rather than in the request (see [system-design.md](system-design.md#queues-and-background-workers)). Password-reset codes are short-lived and are a natural fit for Redis with a TTL.
 
 ---
 

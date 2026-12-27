@@ -32,6 +32,12 @@ export const saveSession = (session: Session) => {
   window.dispatchEvent(new Event(CHANGED));
 };
 
+// keep the same tokens, only refresh the saved name, email and so on
+export const updateUser = (user: User) => {
+  const session = getSession();
+  if (session) saveSession({ ...session, user });
+};
+
 export const clearSession = () => {
   window.localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(CHANGED));

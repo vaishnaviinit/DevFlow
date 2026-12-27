@@ -8,6 +8,11 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  bio?: string | null;
+  avatar?: string | null;
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  emailVerifiedAt?: string | null; // null means not confirmed yet
 }
 
 export interface Workspace {

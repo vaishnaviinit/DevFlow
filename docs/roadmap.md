@@ -23,6 +23,8 @@ Done and working today.
 - [x] Frontend: task board with create, edit, move, and delete
 - [x] Frontend: invite members, change roles, and remove members
 - [x] Invite links and codes (backend and frontend)
+- [x] Edit, delete, leave, and ownership transfer screens
+- [x] Profile page, password change, email verification, and password reset
 - [x] PostgreSQL and Prisma set up with migrations
 - [x] Data models: `User`, `Workspace`, `WorkspaceMember`
 - [x] Authentication: registration, login, JWT, protected `/me`
@@ -45,7 +47,7 @@ Done and working today.
 
 The immediate focus: build the remaining core collaboration features and complete authentication.
 
-- [ ] Frontend: leave workspace and transfer ownership
+- [ ] Frontend: task search and filtering
 
 ---
 
@@ -89,7 +91,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- The next item in "Next" is leaving and transferring a workspace from the frontend.
+- The next item in "Next" is task search and filtering.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---

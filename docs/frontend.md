@@ -37,6 +37,10 @@ frontend/src/
 │   ├── globals.css           # Colour tokens
 │   ├── login/page.tsx
 │   ├── register/page.tsx
+│   ├── forgot-password/page.tsx
+│   ├── reset-password/[token]/page.tsx
+│   ├── verify-email/[token]/page.tsx
+│   ├── profile/page.tsx
 │   ├── join/[code]/page.tsx  # Where an invite link leads
 │   └── dashboard/
 │       ├── page.tsx          # Sidebar and selected workspace
@@ -44,11 +48,17 @@ frontend/src/
 ├── components/
 │   ├── ui.tsx                # Button, Field, Modal, Avatar, Logo
 │   ├── auth-screen.tsx       # Shared login and register screen
+│   ├── profile.tsx           # Profile and password forms
+│   ├── verify-banner.tsx     # "Confirm your email" reminder
+│   ├── center-card.tsx       # Layout for small account screens
+│   ├── color-picker.tsx      # Project colours
 │   ├── board/
 │   │   ├── board.tsx         # Columns, cards, drag and drop
 │   │   ├── task-dialog.tsx   # Create and edit a task
+│   │   ├── project-settings.tsx    # Edit and delete a project
 │   │   └── date-picker.tsx   # Calendar for the due date
 │   └── dashboard/
+│       ├── workspace-settings.tsx  # Rename, transfer, leave, delete
 │       ├── team.tsx          # Member list and roles
 │       ├── invite-dialog.tsx # Links, codes, and invite by email
 │       ├── join-dialog.tsx   # Join with a code
@@ -116,7 +126,7 @@ The frontend will call the backend's REST API (see [api.md](api.md)). The key po
 
 - Ordering cards inside a column.
 - Live updates when a teammate changes the board.
-- Leaving a workspace and transferring ownership.
+- Task search and filtering.
 - Editing and deleting workspaces and projects.
 - A single backend endpoint for workspace tasks. The dashboard currently makes one request per project.
 - Frontend tests.
