@@ -14,6 +14,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// used by both /refresh and /logout
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1, "refreshToken is required"),
+});
+
 // Inferred types are the single source of truth for the service layer.
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;

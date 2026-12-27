@@ -38,7 +38,13 @@ export const updateMemberRoleSchema = z.object({
   role: assignableRoleSchema,
 });
 
+// memberId is the membership id, the same one used in /members/:memberId
+export const transferOwnershipSchema = z.object({
+  memberId: z.string().min(1, "memberId is required"),
+});
+
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
+export type TransferOwnershipInput = z.infer<typeof transferOwnershipSchema>;

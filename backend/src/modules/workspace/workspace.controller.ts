@@ -106,3 +106,14 @@ export const leave = asyncHandler(
     sendSuccess(res, result);
   }
 );
+
+export const transferOwnership = asyncHandler(
+  async (req: WorkspaceRequest, res: Response) => {
+    const member = await workspaceService.transferOwnership(
+      req.workspace!.id,
+      req.user!.id,
+      req.body
+    );
+    sendSuccess(res, { member });
+  }
+);

@@ -85,7 +85,7 @@ Protected routes require a header:
 Authorization: Bearer <token>
 ```
 
-A token is obtained from `/api/auth/register` or `/api/auth/login`. It expires after `JWT_EXPIRES_IN` (default 7 days), after which the client must log in again.
+Register and login return an access token (`token`) and a `refreshToken`. The access token expires after `JWT_EXPIRES_IN` (default 15 minutes). Call `/api/auth/refresh` to get a new pair without logging in again.
 
 ---
 
@@ -116,7 +116,8 @@ Create an account and receive a token.
   "success": true,
   "data": {
     "user": { "id": "clx...", "name": "Ada Lovelace", "email": "ada@example.com" },
-    "token": "eyJhbGciOi..."
+    "token": "eyJhbGciOi...",
+    "refreshToken": "9f2c..."
   }
 }
 ```
@@ -140,7 +141,8 @@ Authenticate and receive a token.
   "success": true,
   "data": {
     "user": { "id": "clx...", "name": "Ada Lovelace", "email": "ada@example.com" },
-    "token": "eyJhbGciOi..."
+    "token": "eyJhbGciOi...",
+    "refreshToken": "9f2c..."
   }
 }
 ```
@@ -167,6 +169,20 @@ Errors: `401` missing/invalid/expired token.
 > [!NOTE]
 > The user object never includes `passwordHash` or `refreshToken`. See [authentication.md](authentication.md#preventing-password-hash-leakage).
 
+#### `POST /api/auth/refresh`
+
+```json
+{ "refreshToken": "9f2c..." }
+```
+
+Returns `200` with a new `token` and `refreshToken`. The old refresh token stops working.
+
+Errors: `400` missing field, `401` unknown, used, or expired token, or deactivated account.
+
+#### `POST /api/auth/logout`
+
+Takes the same body and returns `200` with `{ "loggedOut": true }`.
+
 ### Workspaces — `/api/workspaces`
 
 All workspace routes require a Bearer token. Routes with an `:id` are workspace-scoped: the caller must be a member, and some actions require a minimum role. Authorization is enforced by the `authorize(...)` middleware; see [workspace.md](workspace.md) for the full model.
@@ -183,6 +199,7 @@ All workspace routes require a Bearer token. Routes with an `:id` are workspace-
 | `PATCH` | `/api/workspaces/:id/members/:memberId` | `OWNER`/`ADMIN` | Change a member's role |
 | `DELETE` | `/api/workspaces/:id/members/:memberId` | `OWNER`/`ADMIN` | Remove a member |
 | `POST` | `/api/workspaces/:id/leave` | member | Leave the workspace |
+| `POST` | `/api/workspaces/:id/transfer-ownership` | `OWNER` | Make another member the owner (`memberId` in body) |
 
 #### `POST /api/workspaces`
 
@@ -347,7 +364,7 @@ These reflect the [roadmap](roadmap.md) and are not implemented. Paths are indic
 
 | Area | Example endpoints |
 |---|---|
-| Auth | `POST /api/auth/refresh`, `POST /api/auth/logout`, `POST /api/auth/forgot-password` |
+| Auth | `POST /api/auth/forgot-password` |
 | Chat | `GET /api/workspaces/:id/messages` (plus Socket.IO events) |
 | Notifications | `GET /api/notifications`, `PATCH /api/notifications/:id/read` |
 | GitHub | `GET /api/github/repos`, `POST /api/github/connect` |

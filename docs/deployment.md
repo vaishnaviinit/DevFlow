@@ -91,7 +91,8 @@ Set these on the backend host (Render). They are validated at startup.
 | `CORS_ORIGIN` | The deployed frontend URL (for example, the Vercel domain) |
 | `DATABASE_URL` | The managed PostgreSQL connection string |
 | `JWT_SECRET` | A strong secret, at least 32 characters |
-| `JWT_EXPIRES_IN` | For example, `7d` |
+| `JWT_EXPIRES_IN` | For example, `15m` |
+| `REFRESH_TOKEN_DAYS` | For example, `7` |
 | `BCRYPT_SALT_ROUNDS` | For example, `12` |
 
 Full descriptions are in the [README](../README.md#environment-variables).

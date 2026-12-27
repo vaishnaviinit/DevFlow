@@ -41,6 +41,7 @@ All routes require authentication. Routes with `:id` are workspace-scoped and ad
 | `PATCH` | `/api/workspaces/:id/members/:memberId` | `OWNER`/`ADMIN` |
 | `DELETE` | `/api/workspaces/:id/members/:memberId` | `OWNER`/`ADMIN` |
 | `POST` | `/api/workspaces/:id/leave` | member |
+| `POST` | `/api/workspaces/:id/transfer-ownership` | `OWNER` |
 
 Request and response shapes are in [api.md](api.md#workspaces--apiworkspaces).
 
@@ -113,7 +114,8 @@ These invariants live in the service, independent of the role gate:
 
 - **Creating a workspace is transactional.** The `Workspace` and the creator's `OWNER` membership are created together, so a workspace can never exist without an owner.
 - **Soft delete.** `DELETE` sets `deletedAt`; every read filters `deletedAt: null`. Data is retained.
-- **The owner is protected.** The owner's role cannot be changed, the owner cannot be removed, and the owner cannot leave — they must transfer ownership (planned) or delete the workspace.
+- **The owner is protected.** The owner's role cannot be changed, the owner cannot be removed, and the owner cannot leave — they must transfer ownership or delete the workspace.
+- **Ownership transfer is all or nothing.** The chosen member becomes `OWNER`, the previous owner becomes `ADMIN`, and `Workspace.ownerId` is updated in one transaction. There is always exactly one owner.
 - **Invite adds existing users only.** `invite` looks up a registered user by email and adds them; there is no email sending and no pending-invitation state. Duplicate members return `409`.
 - **No secret leakage.** Member responses use a `select` that exposes only `id`, `name`, `email`, and `avatar` of the linked user.
 
@@ -135,7 +137,7 @@ These invariants live in the service, independent of the role gate:
 ## Tradeoffs
 
 - **Invite is limited to existing users.** Inviting someone who has not signed up needs a pending-invitation model and email/link delivery — deferred until that flow is built.
-- **Single owner, no transfer yet.** The owner cannot leave until ownership transfer exists. This is a deliberate, safe limitation.
+- **Transfer takes effect immediately.** The new owner is not asked to accept it.
 - **`authorize` reads the workspace id from `:id`.** Child resources (projects, tasks) will resolve their workspace differently, so they will need their own scoped guard rather than reusing this param directly.
 
 ---
@@ -174,7 +176,7 @@ See `backend/postman/devflow-workspace.postman_collection.json` for example requ
 
 - `req.workspace` and `req.membership` are typed via `WorkspaceRequest` (from the authorize middleware) and are guaranteed present on `:id` routes.
 - `loadMembership` is exported from the service specifically so the middleware can reuse it — this is the one implementation of "resolve workspace + caller role".
-- Ownership transfer, and inviting not-yet-registered users, are future work (see [roadmap.md](roadmap.md)).
+- Inviting not-yet-registered users is future work (see [roadmap.md](roadmap.md)).
 
 ---
 

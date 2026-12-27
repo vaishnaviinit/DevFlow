@@ -131,8 +131,8 @@ Each feature below lists its **purpose**, its **current status**, and **planned 
 ### Authentication — Working
 
 - **Purpose:** Let users create an account, sign in, and access protected parts of the API.
-- **Now:** Email and password registration, password hashing with bcrypt, login that returns a JSON Web Token (JWT), middleware that protects routes, a `GET /me` endpoint that returns the currently signed-in user, request validation with Zod, and rate limiting on the auth endpoints.
-- **Planned:** Refresh tokens and logout, email verification, password reset, sign-in with GitHub, and role-based access control.
+- **Now:** Email and password registration, password hashing with bcrypt, login that returns a JSON Web Token (JWT), middleware that protects routes, refresh tokens and logout, a `GET /me` endpoint that returns the currently signed-in user, request validation with Zod, and rate limiting on the auth endpoints.
+- **Planned:** Email verification, password reset, and sign-in with GitHub.
 
 > [!NOTE]
 > **JWT (JSON Web Token)** is a signed string the server gives the client after login. The client sends it back on later requests to prove who it is, so the server does not need to store a session.
@@ -141,7 +141,7 @@ Each feature below lists its **purpose**, its **current status**, and **planned 
 
 - **Purpose:** Group a team together. A workspace owns its projects, chat, and whiteboards, and controls who can access them.
 - **Now:** Create and manage workspaces, add members, and enforce the `OWNER`, `ADMIN`, and `MEMBER` roles. See [docs/workspace.md](docs/workspace.md).
-- **Planned:** Ownership transfer and email invitations.
+- **Planned:** Email invitations.
 
 ### Projects — Working
 
@@ -524,7 +524,8 @@ The backend reads its configuration from environment variables, defined in a `.e
 | `CORS_ORIGIN` | Allowed frontend origins, comma-separated | No (default `http://localhost:3000`) | `http://localhost:3000` |
 | `DATABASE_URL` | The PostgreSQL connection string | **Yes** | `postgresql://user:pass@localhost:5432/devflow` |
 | `JWT_SECRET` | The secret used to sign tokens (**at least 32 characters**) | **Yes** | a long random string |
-| `JWT_EXPIRES_IN` | How long a token stays valid | No (default `7d`) | `7d` |
+| `JWT_EXPIRES_IN` | How long an access token stays valid | No (default `15m`) | `15m` |
+| `REFRESH_TOKEN_DAYS` | How long a refresh token stays valid | No (default `7`) | `7` |
 | `BCRYPT_SALT_ROUNDS` | The bcrypt cost factor, between 10 and 15 | No (default `12`) | `12` |
 
 > [!WARNING]
@@ -564,7 +565,7 @@ The table below separates what is in place now from what is planned.
 | Area | In place now | Planned |
 |---|---|---|
 | Passwords | Hashed with bcrypt (cost 12); never returned to the client | — |
-| Tokens (JWT) | Signed with HS256; contain user id and email; secret checked to be at least 32 characters | Refresh tokens, token rotation, logout and revocation |
+| Tokens | Short-lived JWT access token (HS256, secret at least 32 characters) plus rotating refresh token stored as a hash; logout | Multiple sessions per user |
 | Protected routes | `authenticate` middleware verifies the Bearer token | Role-based access control using workspace roles |
 | Input validation | Zod validates every request body | Shared validation schemas across modules |
 | Transport | Helmet sets security headers; CORS restricted to configured origins | Enforced HTTPS in production |
@@ -619,11 +620,11 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 - [x] Authentication (register, login, JWT, `/me`)
 - [x] Security baseline (Helmet, CORS, rate limiting, environment validation, central error handling)
 - [x] Role-based access control
+- [x] Refresh tokens, logout, and workspace ownership transfer
 - [x] Workspace, project, and task APIs
 
 **Next**
 
-- [ ] Refresh tokens and logout
 - [ ] Frontend authentication and dashboard screens
 
 **Future**

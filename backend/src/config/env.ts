@@ -22,7 +22,10 @@ const envSchema = z.object({
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters"),
-  JWT_EXPIRES_IN: z.string().default("7d"),
+  // access token life, kept short because we cannot cancel it
+  JWT_EXPIRES_IN: z.string().default("15m"),
+  // how long a user stays logged in without typing the password again
+  REFRESH_TOKEN_DAYS: z.coerce.number().int().positive().default(7),
 
   // Comma-separated list of allowed origins for CORS.
   CORS_ORIGIN: z.string().default("http://localhost:3000"),

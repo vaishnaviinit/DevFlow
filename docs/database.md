@@ -39,7 +39,8 @@ model User {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   lastLoginAt     DateTime?
-  refreshToken    String?
+  refreshToken          String?   @unique
+  refreshTokenExpiresAt DateTime?
   memberships     WorkspaceMember[]
   ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
   createdProjects Project[]         @relation("ProjectCreator")
@@ -243,6 +244,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
 | `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
+| `..._refresh_tokens` | Added `User.refreshTokenExpiresAt` and a unique index on `User.refreshToken` |
 
 **Workflow:**
 
@@ -301,7 +303,7 @@ The near-term scaling levers are covered in [system-design.md](system-design.md#
 ## Developer Notes
 
 - `passwordHash` and `refreshToken` are sensitive columns on `User`. The auth service uses a `publicUserSelect` that excludes them (see [authentication.md](authentication.md)).
-- `refreshToken` exists but is unused; it is reserved for the planned refresh-token flow.
+- `refreshToken` holds a SHA-256 hash of the current refresh token, and `refreshTokenExpiresAt` its expiry (see [authentication.md](authentication.md#refresh-tokens-and-logout)).
 - `isActive` supports deactivating accounts; the `/me` endpoint reads the live record so a deactivation takes effect immediately.
 - Open `npm run prisma:studio` to browse and edit the database visually during development.
 

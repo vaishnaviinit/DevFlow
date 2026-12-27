@@ -31,7 +31,9 @@ Done and working today.
 - [x] Workspace module: create, update, soft-delete, invite members, manage roles, leave
 - [x] Project module: create, list, get, update, soft-delete (workspace-scoped, RBAC)
 - [x] Task module: status, priority, assignee, and due date (workspace-scoped, RBAC)
-- [x] Postman collections for the workspace, project, and task modules
+- [x] Refresh tokens with rotation, and logout
+- [x] Workspace ownership transfer
+- [x] Postman collections for the auth, workspace, project, and task modules
 
 ---
 
@@ -39,9 +41,6 @@ Done and working today.
 
 The immediate focus: build the remaining core collaboration features and complete authentication.
 
-- [ ] Refresh tokens and token rotation
-- [ ] Logout and token revocation
-- [ ] Ownership transfer for workspaces
 - [ ] Frontend: authentication screens and a dashboard shell
 
 ---
@@ -86,7 +85,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- Reserved schema fields already hint at what is next: `refreshToken` on `User` and the `WorkspaceRole` enum both support the "Next" stage.
+- The next item in "Next" is the frontend: authentication screens and a dashboard shell.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---

@@ -16,14 +16,6 @@ The [roadmap](roadmap.md) lists what is planned; this document explains each pla
 
 ## Authentication Enhancements
 
-### Refresh tokens and logout
-
-**Problem:** access tokens are stateless and cannot be revoked before they expire (see [authentication.md](authentication.md)).
-
-**Plan:** issue a short-lived access token plus a longer-lived refresh token. The refresh token is stored (the `User.refreshToken` field is reserved for this) and can be rotated on use and revoked on logout. This enables real logout and limits the damage of a leaked access token.
-
-**Depends on:** nothing new; builds on the existing auth module.
-
 ### Role-based access control (RBAC)
 
 **Plan:** a `requireRole` middleware that checks a user's role in a workspace (`OWNER`, `ADMIN`, `MEMBER`) before allowing an action. It composes with `authenticate`, the same way validation composes with controllers.
@@ -147,7 +139,7 @@ flowchart TD
 
 ## Developer Notes
 
-- Reserved pieces already exist for the nearest work: `User.refreshToken` and the `WorkspaceRole` enum.
+- Reserved pieces already exist for some later work: the `WorkspaceRole` enum.
 - Add new models with the conventions in [database.md](database.md): `cuid()` ids, timestamps, foreign keys with indexes, and enums for fixed value sets.
 - Build slow or external-dependent work as background jobs from the start, rather than retrofitting it later.
 

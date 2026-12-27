@@ -7,6 +7,7 @@ import {
   updateWorkspaceSchema,
   inviteMemberSchema,
   updateMemberRoleSchema,
+  transferOwnershipSchema,
 } from "./workspace.validation";
 import * as workspace from "./workspace.controller";
 
@@ -50,5 +51,13 @@ router.delete(
   workspace.removeMember
 );
 router.post("/:id/leave", authorize(), workspace.leave);
+
+// Only the current owner can give the workspace to someone else.
+router.post(
+  "/:id/transfer-ownership",
+  authorize("OWNER"),
+  validate(transferOwnershipSchema),
+  workspace.transferOwnership
+);
 
 export default router;

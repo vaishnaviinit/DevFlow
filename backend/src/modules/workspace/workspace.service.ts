@@ -1,11 +1,17 @@
 import { Prisma, WorkspaceRole, WorkspaceMember } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { NotFound, Forbidden, Conflict } from "../../utils/app-error";
+import {
+  NotFound,
+  Forbidden,
+  Conflict,
+  BadRequest,
+} from "../../utils/app-error";
 import type {
   CreateWorkspaceInput,
   UpdateWorkspaceInput,
   InviteMemberInput,
   UpdateMemberRoleInput,
+  TransferOwnershipInput,
 } from "./workspace.validation";
 
 /**
@@ -213,6 +219,50 @@ export const removeMember = async (workspaceId: string, memberId: string) => {
 
   await deleteMembership(target);
   return { id: memberId };
+};
+
+// Makes another member the owner. The old owner becomes an ADMIN.
+// Gated by authorize("OWNER").
+export const transferOwnership = async (
+  workspaceId: string,
+  currentOwnerId: string,
+  { memberId }: TransferOwnershipInput
+) => {
+  const target = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
+  });
+  if (!target) {
+    throw NotFound("Member not found");
+  }
+  if (target.userId === currentOwnerId) {
+    throw BadRequest("You are already the owner");
+  }
+
+  // All three changes happen together or not at all,
+  // so we never end up with two owners or no owner.
+  return prisma.$transaction(async (tx) => {
+    // only works if I am still the owner (stops two transfers at once)
+    const changed = await tx.workspace.updateMany({
+      where: { id: workspaceId, ownerId: currentOwnerId },
+      data: { ownerId: target.userId },
+    });
+    if (changed.count === 0) {
+      throw Conflict("Ownership has already changed");
+    }
+
+    await tx.workspaceMember.update({
+      where: {
+        workspaceId_userId: { workspaceId, userId: currentOwnerId },
+      },
+      data: { role: WorkspaceRole.ADMIN },
+    });
+
+    return tx.workspaceMember.update({
+      where: { id: target.id },
+      data: { role: WorkspaceRole.OWNER },
+      select: memberSelect,
+    });
+  });
 };
 
 /**

@@ -19,7 +19,7 @@ DevFlow uses **stateless authentication with JSON Web Tokens (JWT)**.
 - The client stores the token and sends it on later requests in the `Authorization` header as `Bearer <token>`.
 - The server verifies the signature to trust the token. Because the token itself proves identity, the server keeps **no session state** — any backend instance can serve any request.
 
-This is a deliberate tradeoff: statelessness makes scaling simple (see [system-design.md](system-design.md)), at the cost of not being able to revoke a token before it expires. The plan to address that is refresh tokens, under [Future Work](#future-work).
+This keeps scaling simple (see [system-design.md](system-design.md)), but an access token cannot be cancelled once issued. So access tokens are short-lived, and a [refresh token](#refresh-tokens-and-logout) stored in the database renews them and can be revoked.
 
 **Endpoints available today:**
 
@@ -28,6 +28,8 @@ This is a deliberate tradeoff: statelessness makes scaling simple (see [system-d
 | `POST` | `/api/auth/register` | No | Create an account |
 | `POST` | `/api/auth/login` | No | Sign in and receive a token |
 | `GET` | `/api/auth/me` | Yes | Return the current user |
+| `POST` | `/api/auth/refresh` | Refresh token | Get a new pair of tokens |
+| `POST` | `/api/auth/logout` | Refresh token | End the session |
 
 ---
 
@@ -145,7 +147,7 @@ Design points:
 
 - **Minimal claims.** The token carries only the user id (`sub`) and email — enough to identify the user, nothing sensitive. No roles or personal data are embedded, so a leaked token reveals little and cannot go stale in a harmful way.
 - **`sub` is the standard claim** for the subject (the user) of a token, so the payload follows the JWT convention.
-- **Expiry** is set from `JWT_EXPIRES_IN` (default 7 days). After that the token is rejected and the user must log in again.
+- **Expiry** is set from `JWT_EXPIRES_IN` (default 15 minutes). After that the token is rejected and the client uses its refresh token to get a new one.
 - **The signing secret** (`JWT_SECRET`) is validated at startup to be at least 32 characters. A short or missing secret makes tokens forgeable, so the server refuses to start without a strong one.
 
 ---
@@ -196,6 +198,27 @@ This matters because a token is a snapshot from login time. If the user updated 
 
 ---
 
+## Refresh Tokens and Logout
+
+Register and login return two tokens:
+
+| Response field | What it is | Lifetime | Stored on the server |
+|---|---|---|---|
+| `token` | Access token (JWT), sent with every request | `JWT_EXPIRES_IN` | No |
+| `refreshToken` | Random string, used only to get new tokens | `REFRESH_TOKEN_DAYS` | Yes, as a SHA-256 hash |
+
+- `POST /api/auth/refresh` with `{ "refreshToken": "..." }` returns a new pair. The token that was sent stops working (rotation). Each refresh also restarts the refresh token's lifetime.
+- `POST /api/auth/logout` with the same body deletes the stored hash. It returns success even if the token is already unknown.
+- Refresh is refused with `401` when the token is unknown, already used, expired, or the account is deactivated.
+
+### Limits
+
+- **One session per user.** The hash lives in one column on `User`, so logging in on a second device ends the first device's session.
+- **Logout is not instant for the access token.** It keeps working until it expires, which is why it is short-lived.
+- **Reuse of an old token is refused but not reported.** The current session is not revoked when this happens.
+
+---
+
 ## Preventing Password-Hash Leakage
 
 The password hash must never leave the server. Two layers protect against this:
@@ -220,7 +243,8 @@ The auth module depends on these environment variables, all validated at startup
 | Variable | Purpose | Rule |
 |---|---|---|
 | `JWT_SECRET` | Signs and verifies tokens | At least 32 characters |
-| `JWT_EXPIRES_IN` | Token lifetime | Default `7d` |
+| `JWT_EXPIRES_IN` | Access token lifetime | Default `15m` |
+| `REFRESH_TOKEN_DAYS` | Refresh token lifetime in days | Default `7` |
 | `BCRYPT_SALT_ROUNDS` | bcrypt cost factor | 10–15, default 12 |
 
 If any required value is missing or invalid, the server exits at startup with a clear message rather than failing later. See the [README](../README.md#environment-variables).
@@ -257,7 +281,7 @@ app.use("/api/auth", authLimiter, authRoutes);
 | Fresh user on `/me` | In place | Deactivation and edits take effect at once |
 | Rate limiting on auth | In place | Single-instance only for now |
 | Security headers, CORS | In place | Helmet and restricted origins |
-| Refresh tokens and revocation | Planned | See below |
+| Refresh tokens, rotation, and logout | In place | Only a hash is stored; one session per user |
 | Role-based access control | In place (workspace-scoped) | `authorize()` middleware; see [workspace.md](workspace.md) |
 | Email verification, password reset | Planned | — |
 
@@ -265,9 +289,9 @@ app.use("/api/auth", authLimiter, authRoutes);
 
 ## Future Work
 
-### Refresh tokens and logout
+### Multiple sessions
 
-Access tokens are short-lived and cannot be revoked before they expire. The plan is a standard refresh-token flow: a short-lived access token plus a longer-lived refresh token that can be rotated and revoked. The `User` model already has a `refreshToken` field reserved for this ([database.md](database.md)), but it is not yet used. This also enables a real logout (invalidating the refresh token).
+Staying logged in on several devices needs a separate table with one row per session, in place of the single column on `User`.
 
 ### Role-based access control (RBAC) — implemented for workspaces
 
@@ -307,7 +331,7 @@ Both require sending email, which should run as a background job rather than in 
 
 - `req.user` is `{ id, email }`, set by `authenticate`. It exists only on routes that use that middleware.
 - The dummy hash in login is intentional — do not "optimise" it away, as that reintroduces the timing leak.
-- `JWT_EXPIRES_IN` accepts values such as `7d`, `12h`, `30m`. Changing it affects how often users must log in.
+- `JWT_EXPIRES_IN` accepts values such as `15m`, `12h`, `1d`. A longer value means a logged-out token stays usable for longer.
 - There are currently no automated tests for the auth flow; adding them (register, login, protected route, expired token) is a priority listed in [backend.md](backend.md#future-improvements).
 
 ---

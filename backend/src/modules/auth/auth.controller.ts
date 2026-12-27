@@ -1,5 +1,11 @@
 import { Request, Response } from "express";
-import { registerUser, loginUser, getUserById } from "./auth.service";
+import {
+  registerUser,
+  loginUser,
+  getUserById,
+  refreshSession,
+  logoutUser,
+} from "./auth.service";
 import { asyncHandler } from "../../utils/async-handler";
 import { sendSuccess } from "../../utils/response";
 import { AuthRequest } from "../../middleware/auth.middleware";
@@ -12,6 +18,16 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const result = await loginUser(req.body);
   sendSuccess(res, result, 200);
+});
+
+export const refresh = asyncHandler(async (req: Request, res: Response) => {
+  const result = await refreshSession(req.body);
+  sendSuccess(res, result);
+});
+
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  const result = await logoutUser(req.body);
+  sendSuccess(res, result);
 });
 
 export const me = asyncHandler(async (req: AuthRequest, res: Response) => {
