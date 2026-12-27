@@ -185,17 +185,6 @@
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alpha Renamed\"\n}" },
             "description": "Rename / update description. OWNER or ADMIN only. At least one field is required."
           }
-        },
-        {
-          "name": "Delete Workspace (soft)",
-          "event": [
-            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"], "type": "text/javascript" } }
-          ],
-          "request": {
-            "method": "DELETE",
-            "url": { "raw": "{{baseUrl}}/workspaces/{{workspaceId}}", "host": ["{{baseUrl}}"], "path": ["workspaces", "{{workspaceId}}"] },
-            "description": "Soft-deletes the workspace (sets deletedAt). OWNER only. Run this last — subsequent reads of this workspace return 404."
-          }
         }
       ]
     },
@@ -265,7 +254,20 @@
           "request": {
             "method": "DELETE",
             "url": { "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/members/{{memberId}}", "host": ["{{baseUrl}}"], "path": ["workspaces", "{{workspaceId}}", "members", "{{memberId}}"] },
-            "description": "Removes a member. OWNER or ADMIN only. The owner cannot be removed (403). Note: 'Leave Workspace' below also removes the member row for the caller."
+            "description": "Removes a member. OWNER or ADMIN only. The owner cannot be removed (403). The next request adds them back."
+          }
+        },
+        {
+          "name": "Invite Again (before Leave)",
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"], "type": "text/javascript" } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/invite", "host": ["{{baseUrl}}"], "path": ["workspaces", "{{workspaceId}}", "invite"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{memberEmail}}\"\n}" },
+            "description": "The member was just removed, so add them back to test leaving."
           }
         },
         {
@@ -286,6 +288,19 @@
       "name": "Authorization & Error Cases",
       "description": "Negative cases demonstrating validation, authentication, authorization, and conflict handling.",
       "item": [
+        {
+          "name": "Invite Again (before Error Cases)",
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"], "type": "text/javascript" } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/workspaces/{{workspaceId}}/invite", "host": ["{{baseUrl}}"], "path": ["workspaces", "{{workspaceId}}", "invite"] },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{memberEmail}}\"\n}" },
+            "description": "The member left, so add them back for the 403 and 409 cases below."
+          }
+        },
         {
           "name": "Create — No Token (401)",
           "event": [
@@ -316,6 +331,18 @@
           "response": [
             { "name": "400", "code": 400, "status": "Bad Request", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"success\": false,\n  \"errors\": { \"name\": [\"Name must be at least 2 characters\"] }\n}" }
           ]
+        },
+        {
+          "name": "Create — Broken JSON (400)",
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"], "type": "text/javascript" } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/workspaces", "host": ["{{baseUrl}}"], "path": ["workspaces"] },
+            "body": { "mode": "raw", "raw": "{ \"name\": " }
+          }
         },
         {
           "name": "Get — Not Found / Soft-Deleted (404)",
@@ -360,6 +387,22 @@
           "response": [
             { "name": "409", "code": 409, "status": "Conflict", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"success\": false,\n  \"message\": \"User is already a member of this workspace\"\n}" }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Delete Workspace (soft)",
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"], "type": "text/javascript" } }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/workspaces/{{workspaceId}}", "host": ["{{baseUrl}}"], "path": ["workspaces", "{{workspaceId}}"] },
+            "description": "Soft-deletes the workspace (sets deletedAt). OWNER only. It is in the last folder because later requests to this workspace return 404."
+          }
         }
       ]
     }

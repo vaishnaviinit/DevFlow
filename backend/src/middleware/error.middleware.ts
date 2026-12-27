@@ -32,6 +32,16 @@ export const errorHandler = (
     return;
   }
 
+  // express.json() throws this when the body is not valid JSON.
+  // It is the sender's mistake, so answer 400 and not 500.
+  if ((err as { type?: string } | null)?.type === "entity.parse.failed") {
+    res.status(400).json({
+      success: false,
+      message: "Request body is not valid JSON",
+    });
+    return;
+  }
+
   // Unexpected error — log for observability, hide details from the client.
   // eslint-disable-next-line no-console
   console.error("Unhandled error:", err);
