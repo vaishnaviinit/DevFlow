@@ -1,16 +1,15 @@
 # Frontend
 
-> The DevFlow web application: its stack, structure, and the conventions it will follow as screens are built.
+> The DevFlow web application: its stack, structure, and conventions.
 > Related: [architecture.md](architecture.md) · [api.md](api.md) · [folder-structure.md](folder-structure.md)
 
 ---
 
 ## Purpose
 
-This document describes the frontend application and the conventions for building it. It is deliberately forward-looking, because the frontend is at an early stage.
+This document describes the frontend application and how to work in it.
 
-> [!IMPORTANT]
-> The frontend is currently the **default Next.js starter**. It has no product screens, no authentication UI, and no connection to the backend yet. This document records the stack and the intended structure so that work can begin consistently.
+Implemented today: registration, login, logout, and a dashboard that shows workspaces, projects, task totals, assigned tasks, and team members. You can create workspaces and projects. Each project has a task board where you can add, edit, move, and delete tasks. Deleting is limited to workspace owners and admins.
 
 ---
 
@@ -31,45 +30,56 @@ The App Router organises the application by folders under `src/app/`, where each
 ## Current Structure
 
 ```text
-frontend/
-├── src/
-│   └── app/
-│       ├── layout.tsx     # Root layout wrapping every page
-│       ├── page.tsx       # Home page (currently the starter page)
-│       └── globals.css    # Global styles and Tailwind directives
-├── public/                # Static assets (icons, images)
-├── next.config.ts         # Next.js configuration
-├── tsconfig.json
-└── package.json
+frontend/src/
+├── app/
+│   ├── layout.tsx            # Fonts and page title
+│   ├── page.tsx              # Sends you to /login or /dashboard
+│   ├── globals.css           # Colour tokens
+│   ├── login/page.tsx
+│   ├── register/page.tsx
+│   └── dashboard/
+│       ├── page.tsx          # Sidebar and selected workspace
+│       └── projects/[id]/page.tsx  # Task board of one project
+├── components/
+│   ├── ui.tsx                # Button, Field, Modal, Avatar, Logo
+│   ├── auth-screen.tsx       # Shared login and register screen
+│   ├── board/
+│   │   ├── board.tsx         # Columns, cards, drag and drop
+│   │   ├── task-dialog.tsx   # Create and edit a task
+│   │   └── date-picker.tsx   # Calendar for the due date
+│   └── dashboard/
+│       ├── team.tsx          # Members and invites
+│       ├── overview.tsx      # Contents of one workspace
+│       └── create-dialogs.tsx
+└── lib/
+    ├── api.ts                # All backend calls and token refresh
+    ├── session.ts            # Who is logged in
+    ├── task-status.ts        # Column names, colours, due dates
+    └── types.ts              # Shapes of backend data
 ```
 
 ---
 
-## Planned Structure
+## Running It
 
-As the application grows, a conventional App Router layout is expected. This is a proposal, not yet built.
+1. Start the backend (`npm run dev` in `backend/`).
+2. In `frontend/`, run `npm run dev` and open `http://localhost:3000`.
 
-```text
-src/
-├── app/
-│   ├── (auth)/            # Login and register routes
-│   ├── (dashboard)/       # Authenticated app routes
-│   │   └── workspaces/
-│   ├── layout.tsx
-│   └── page.tsx
-├── components/            # Reusable UI components
-├── lib/                   # API client, helpers
-├── hooks/                 # Reusable React hooks
-└── types/                 # Shared TypeScript types
-```
+The API address defaults to `http://localhost:5000/api`. To change it, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_URL`.
 
-| Folder | Purpose |
-|---|---|
-| `app/` | Routes, layouts, and pages (App Router) |
-| `components/` | Reusable presentational and UI components |
-| `lib/` | The API client and shared utilities |
-| `hooks/` | Custom React hooks |
-| `types/` | Shared types, ideally aligned with the API |
+---
+
+## Sessions
+
+- The access token, refresh token, and user are kept in `localStorage`. This is simple, but any script running on the page can read them. Moving the refresh token to an `httpOnly` cookie set by the backend is a planned hardening step.
+- When a request returns `401`, `lib/api.ts` refreshes the tokens once and repeats the request. Refreshes are serialised, including across tabs, because each refresh token works only once.
+- Logging out in one tab logs out the others.
+
+---
+
+## Colours
+
+The tokens are defined in `globals.css`: warm paper for the background, forest green for primary actions, with clay, honey, teal, and moss as accents. Use the token classes (`bg-forest`, `text-clay`) and not raw hex values. Only a light theme exists.
 
 ---
 
@@ -90,27 +100,22 @@ The frontend will call the backend's REST API (see [api.md](api.md)). The key po
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| Framework | Next.js App Router | Modern routing, server components, good defaults |
-| Styling | Tailwind CSS | Fast, consistent styling without separate CSS files |
-| Language | TypeScript | Shared discipline with the backend; fewer runtime errors |
-| API access | One central client (planned) | Single place for tokens, envelope, and errors |
-
----
-
-## Tradeoffs
-
-- **App Router** is powerful but newer; some patterns differ from the older Pages Router. Follow the installed version's docs.
-- **Tailwind** keeps styles close to markup, which some find verbose; the consistency and speed are worth it for a small team.
+| Framework | Next.js App Router | Modern routing, good defaults |
+| Styling | Tailwind CSS with colour tokens | One place to change the look |
+| API access | One client, `lib/api.ts` | Single place for tokens, envelope, and errors |
+| Data loading | In client components | The session lives in the browser |
+| Extra libraries | None | The screens are small enough without them |
 
 ---
 
 ## Future Improvements
 
-- Authentication screens (login, register) wired to the backend.
-- A dashboard shell and workspace screens.
-- A shared UI component set and design tokens.
-- State/data-fetching approach (for example, React Query) once there is data to fetch.
-- Shared types generated from or aligned with the API.
+- Ordering cards inside a column.
+- Live updates when a teammate changes the board.
+- Leaving a workspace and transferring ownership.
+- Editing and deleting workspaces and projects.
+- A single backend endpoint for workspace tasks. The dashboard currently makes one request per project.
+- Frontend tests.
 
 ---
 

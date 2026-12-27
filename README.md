@@ -10,7 +10,7 @@
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](docs/contributing.md)
 [![Backend](https://img.shields.io/badge/backend-auth%20in%20progress-yellow.svg)](#project-status)
-[![Frontend](https://img.shields.io/badge/frontend-scaffolding-lightgrey.svg)](#project-status)
+[![Frontend](https://img.shields.io/badge/frontend-in%20progress-yellow.svg)](#project-status)
 
 <!-- Replace `your-org/devflow` with the real repository path once published. -->
 ![Stars](https://img.shields.io/badge/stars-–-lightgrey?logo=github)
@@ -21,7 +21,7 @@
 ---
 
 > [!IMPORTANT]
-> **DevFlow is in early, active development.** The backend for **authentication, workspaces, projects, and tasks** is implemented and working. Chat, whiteboard, GitHub, notifications, AI, and the product frontend are **planned**. This document states the status of each part honestly, so you always know what is real and what is intended. Any section labelled **Planned** describes a design decision, not shipped code.
+> **DevFlow is in early, active development.** The backend for **authentication, workspaces, projects, and tasks** is implemented and working. The frontend has login and a dashboard. Chat, whiteboard, GitHub, notifications, and AI are **planned**. This document states the status of each part honestly, so you always know what is real and what is intended. Any section labelled **Planned** describes a design decision, not shipped code.
 
 ---
 
@@ -32,7 +32,7 @@ DevFlow is a web application that gives a software team a single place to do the
 The project has two runnable parts today:
 
 - A **backend** — an HTTP API built with Node.js and Express (TypeScript), storing data in PostgreSQL through the Prisma toolkit.
-- A **frontend** — a Next.js (React) web app. It is currently the default starter and has no product screens yet.
+- A **frontend** — a Next.js (React) web app with login, registration, and a dashboard.
 
 If you are new to the project, read the sections in order: [Project Vision](#project-vision) explains *why* it exists, [Architecture](#architecture) explains *how* it is built, and [Getting Started](#getting-started) walks you through running it locally.
 
@@ -114,7 +114,7 @@ The table below is the quickest way to understand what currently works.
 | Notifications | Planned | Placeholder module, no logic yet |
 | Realtime (Socket.IO) | Planned | Library installed but not yet connected |
 | AI Assistant | Planned | Separate Python service, not started |
-| Frontend | Scaffolding | Next.js app created, no product screens yet |
+| Frontend | In progress | Login, dashboard, task board, and team invites |
 
 **Status meanings:**
 
@@ -153,7 +153,7 @@ Each feature below lists its **purpose**, its **current status**, and **planned 
 
 - **Purpose:** Track individual units of work.
 - **Now:** Task status, priority, assignees, and due dates through the API. See [docs/task.md](docs/task.md).
-- **Planned:** The Kanban board screen in the frontend.
+- **Planned:** Ordering cards within a column and live updates.
 
 ### Chat — Planned
 
@@ -621,11 +621,12 @@ The full guide is in [docs/contributing.md](docs/contributing.md), and the codin
 - [x] Security baseline (Helmet, CORS, rate limiting, environment validation, central error handling)
 - [x] Role-based access control
 - [x] Refresh tokens, logout, and workspace ownership transfer
+- [x] Frontend login, registration, and dashboard
 - [x] Workspace, project, and task APIs
 
 **Next**
 
-- [ ] Frontend authentication and dashboard screens
+- [ ] Leave and transfer workspace screens in the frontend
 
 **Future**
 

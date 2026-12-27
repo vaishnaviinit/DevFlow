@@ -1,0 +1,229 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api, ApiError } from "@/lib/api";
+import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
+import type { Member, Project, Role, Task, TaskStatus, User } from "@/lib/types";
+import { Avatar, Button, ErrorNote, Logo } from "../ui";
+import { TaskDialog } from "./task-dialog";
+
+// The task board of one project: four columns, and cards you can drag.
+
+interface Data {
+  project: Project;
+  role: Role;
+  members: Member[];
+  tasks: Task[];
+}
+
+const loadBoard = async (projectId: string): Promise<Data> => {
+  const { project } = await api<{ project: Project }>(`/projects/${projectId}`);
+  const [{ workspace }, { members }, { tasks }] = await Promise.all([
+    api<{ workspace: { role: Role } }>(`/workspaces/${project.workspaceId}`),
+    api<{ members: Member[] }>(`/workspaces/${project.workspaceId}/members`),
+    api<{ tasks: Task[] }>(`/tasks?projectId=${projectId}`),
+  ]);
+  return { project, role: workspace.role, members, tasks };
+};
+
+// which popup is open: a new task in some column, or editing one task
+type Open = { task?: Task; status: TaskStatus } | null;
+
+export function Board({ projectId, user }: { projectId: string; user: User }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<Open>(null);
+  const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    loadBoard(projectId)
+      .then((result) => !ignore && setData(result))
+      .catch((err: ApiError) => !ignore && setError(err.message));
+    return () => {
+      ignore = true;
+    };
+  }, [projectId]);
+
+  // change the list of tasks, always starting from the newest one
+  const setTasks = (change: (tasks: Task[]) => Task[]) =>
+    setData((old) => old && { ...old, tasks: change(old.tasks) });
+
+  const setStatus = (taskId: string, status: TaskStatus) =>
+    setTasks((tasks) => tasks.map((t) => (t.id === taskId ? { ...t, status } : t)));
+
+  // Move the card on screen first so it feels quick,
+  // and put it back if the server says no.
+  const move = async (taskId: string, status: TaskStatus) => {
+    const before = data?.tasks.find((t) => t.id === taskId);
+    if (!before || before.status === status) return;
+    setError("");
+    setStatus(taskId, status);
+    try {
+      await api(`/tasks/${taskId}`, { method: "PATCH", body: { status } });
+    } catch (err) {
+      setStatus(taskId, before.status);
+      setError(`Could not move the task: ${(err as ApiError).message}`);
+    }
+  };
+
+  const nameOf = (userId: string | null) => data?.members.find((m) => m.user.id === userId)?.user.name;
+
+  return (
+    <div className="min-h-screen">
+      <nav className="flex items-center justify-between bg-night px-5 py-4 sm:px-8">
+        <Logo light />
+        <Link href="/dashboard" className="text-sm font-semibold text-paper/80 hover:text-white">
+          &larr; Back to dashboard
+        </Link>
+      </nav>
+
+      <main className="p-5 sm:p-8">
+        {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
+        {!data && !error && <p className="text-muted">Loading the board...</p>}
+
+        {data && (
+          <>
+            <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="flex items-center gap-3 font-display text-3xl font-semibold">
+                  <span className="h-4 w-4 rounded-full" style={{ backgroundColor: data.project.color ?? "#1f6b47" }} />
+                  {data.project.title}
+                </h1>
+                <p className="mt-1 text-muted">
+                  {data.tasks.filter((t) => t.status === "DONE").length} of {data.tasks.length} tasks done. Drag a card to move it.
+                </p>
+              </div>
+              <Button onClick={() => setOpen({ status: "TODO" })}>Add task</Button>
+            </header>
+
+            <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {statuses.map((column) => {
+                const cards = data.tasks.filter((t) => t.status === column.key);
+                return (
+                  <section
+                    key={column.key}
+                    aria-label={column.label}
+                    onDragOver={(e) => {
+                      e.preventDefault(); // without this the browser will not allow a drop
+                      setOverColumn(column.key);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setOverColumn(null);
+                      move(e.dataTransfer.getData("text/plain"), column.key);
+                    }}
+                    className={`min-h-48 rounded-2xl border p-3 transition ${overColumn === column.key ? "border-forest bg-forest/10" : "border-line bg-line/40"}`}
+                  >
+                    <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-bold">
+                      <span className={`h-2.5 w-2.5 rounded-full ${column.color}`} />
+                      {column.label}
+                      <span className="ml-auto text-muted">{cards.length}</span>
+                    </h2>
+
+                    <ul className="space-y-3">
+                      {cards.map((task) => (
+                        <Card
+                          key={task.id}
+                          task={task}
+                          assignee={nameOf(task.assigneeId)}
+                          onOpen={() => setOpen({ task, status: task.status })}
+                          onMove={(status) => move(task.id, status)}
+                          onDragEnd={() => setOverColumn(null)}
+                        />
+                      ))}
+                    </ul>
+
+                    <button
+                      onClick={() => setOpen({ status: column.key })}
+                      className="mt-3 w-full cursor-pointer rounded-xl py-2 text-sm font-semibold text-muted hover:bg-card hover:text-forest"
+                    >
+                      + Add task
+                    </button>
+                  </section>
+                );
+              })}
+            </div>
+
+            {open && (
+              <TaskDialog
+                projectId={projectId}
+                task={open.task}
+                startStatus={open.status}
+                members={data.members}
+                myId={user.id}
+                canDelete={data.role !== "MEMBER"}
+                onClose={() => setOpen(null)}
+                onSaved={(saved) => {
+                  setTasks((tasks) =>
+                    open.task ? tasks.map((t) => (t.id === saved.id ? saved : t)) : [saved, ...tasks]
+                  );
+                  setOpen(null);
+                }}
+                onDeleted={(id) => {
+                  setTasks((tasks) => tasks.filter((t) => t.id !== id));
+                  setOpen(null);
+                }}
+              />
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Card({
+  task,
+  assignee,
+  onOpen,
+  onMove,
+  onDragEnd,
+}: {
+  task: Task;
+  assignee?: string;
+  onOpen: () => void;
+  onMove: (status: TaskStatus) => void;
+  onDragEnd: () => void;
+}) {
+  const due = task.dueDate ? dueInfo(task.dueDate) : null;
+  const isLate = due?.isLate && task.status !== "DONE";
+
+  return (
+    <li
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", task.id)}
+      onDragEnd={onDragEnd}
+      className="cursor-grab rounded-xl border border-line bg-card p-3 shadow-sm active:cursor-grabbing"
+    >
+      <button onClick={onOpen} className="w-full cursor-pointer text-left text-sm font-semibold hover:text-forest">
+        {task.title}
+      </button>
+
+      <div className="mt-2 flex items-center gap-2 text-xs">
+        <span className={`rounded-full px-2 py-0.5 font-semibold capitalize ${priorityStyle[task.priority]}`}>
+          {task.priority.toLowerCase()}
+        </span>
+        {due && <span className={isLate ? "font-semibold text-clay" : "text-muted"}>{due.label}</span>}
+        {assignee && (
+          <span className="ml-auto" title={assignee}>
+            <Avatar name={assignee} />
+          </span>
+        )}
+      </div>
+
+      {/* dragging does not work on phones, so there is a menu too */}
+      <select
+        value={task.status}
+        onChange={(e) => onMove(e.target.value as TaskStatus)}
+        aria-label={`Move "${task.title}"`}
+        className="mt-3 w-full cursor-pointer rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-muted"
+      >
+        {statuses.map((s) => (
+          <option key={s.key} value={s.key}>{s.label}</option>
+        ))}
+      </select>
+    </li>
+  );
+}

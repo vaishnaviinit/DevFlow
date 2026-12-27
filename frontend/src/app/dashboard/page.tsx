@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api, ApiError, signOut } from "@/lib/api";
+import { useSession } from "@/lib/session";
+import type { User, Workspace } from "@/lib/types";
+import { Avatar, Button, ErrorNote, Logo } from "@/components/ui";
+import { NewWorkspaceDialog } from "@/components/dashboard/create-dialogs";
+import { Overview } from "@/components/dashboard/overview";
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const session = useSession();
+
+  // not logged in (or logged out just now) means back to login
+  useEffect(() => {
+    if (session === null) router.replace("/login");
+  }, [session, router]);
+
+  if (!session) return null;
+
+  // a new key means a fresh screen if a different user logs in
+  return <Dashboard key={session.user.id} user={session.user} />;
+}
+
+function Dashboard({ user }: { user: User }) {
+  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
+  // kept for this browser tab, so "back" from a board opens the same workspace
+  const [selectedId, setSelectedId] = useState(
+    () => sessionStorage.getItem("devflow.workspace") ?? ""
+  );
+  const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  // Load the list, and load it again when you come back to this tab,
+  // so a workspace you were just invited to shows up.
+  useEffect(() => {
+    const load = () =>
+      api<{ workspaces: Workspace[] }>("/workspaces")
+        .then((data) => {
+          setWorkspaces(data.workspaces);
+          setError("");
+        })
+        .catch((err: ApiError) => setError(err.message));
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, []);
+
+  // show the chosen workspace, or the first one
+  const current = workspaces?.find((w) => w.id === selectedId) ?? workspaces?.[0];
+  useEffect(() => {
+    if (current) sessionStorage.setItem("devflow.workspace", current.id);
+  }, [current]);
+
+  const firstName = user.name.split(" ")[0];
+
+  return (
+    <div className="min-h-screen lg:flex">
+      {/* side menu (moves to the top on small screens) */}
+      <aside className="flex flex-col gap-6 bg-night p-5 text-paper lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+        <Logo light />
+
+        <nav aria-label="Workspaces" className="min-h-0 flex-1 overflow-y-auto">
+          <p className="mb-2 text-xs font-semibold text-paper/60">Your workspaces</p>
+          <ul className="flex gap-2 overflow-x-auto lg:block lg:space-y-1">
+            {workspaces?.map((workspace) => (
+              <li key={workspace.id} className="shrink-0">
+                <button
+                  onClick={() => setSelectedId(workspace.id)}
+                  aria-current={workspace.id === current?.id}
+                  className="w-full cursor-pointer truncate rounded-xl px-3 py-2 text-left text-sm text-paper/75 hover:bg-white/10 aria-[current=true]:bg-forest aria-[current=true]:font-semibold aria-[current=true]:text-white"
+                >
+                  {workspace.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => setAdding(true)} className="mt-2 cursor-pointer px-3 py-2 text-sm font-semibold text-honey hover:underline">
+            + New workspace
+          </button>
+        </nav>
+
+        <div className="flex items-center gap-3 border-t border-white/10 pt-4">
+          <Avatar name={user.name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{user.name}</span>
+            <span className="block truncate text-xs text-paper/60">{user.email}</span>
+          </span>
+          <button onClick={signOut} className="cursor-pointer text-sm text-paper/75 hover:text-white">
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 p-5 sm:p-8">
+        <header className="mb-8">
+          <p className="text-sm text-muted">Hello, {firstName}</p>
+          <h1 className="font-display text-3xl font-semibold">{current?.name ?? "Your dashboard"}</h1>
+          {current?.description && <p className="mt-1 text-muted">{current.description}</p>}
+        </header>
+
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {!error && !workspaces && <p className="text-muted">Loading...</p>}
+
+        {workspaces?.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-line p-12 text-center">
+            <h2 className="font-display text-xl font-semibold">Start with a workspace</h2>
+            <p className="mx-auto mt-2 max-w-sm text-muted">
+              A workspace is your team&apos;s shared home. Projects and tasks live inside it.
+            </p>
+            <Button onClick={() => setAdding(true)} className="mt-5">
+              Create workspace
+            </Button>
+          </div>
+        )}
+
+        {current && <Overview key={current.id} workspace={current} user={user} />}
+      </main>
+
+      {adding && (
+        <NewWorkspaceDialog
+          onClose={() => setAdding(false)}
+          onCreated={(workspace) => {
+            setWorkspaces([workspace, ...(workspaces ?? [])]);
+            setSelectedId(workspace.id);
+            setAdding(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

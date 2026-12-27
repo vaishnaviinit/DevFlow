@@ -1,0 +1,44 @@
+// The shapes of the data our backend sends back.
+
+export type Role = "OWNER" | "ADMIN" | "MEMBER";
+export type TaskStatus = "TODO" | "IN_PROGRESS" | "REVIEW" | "DONE";
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  description: string | null;
+  role: Role; // my role inside this workspace
+}
+
+export interface Member {
+  id: string;
+  role: Role;
+  user: User;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  description: string | null;
+  status: "ACTIVE" | "ARCHIVED" | "COMPLETED";
+  color: string | null;
+  workspaceId: string;
+}
+
+export interface Task {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigneeId: string | null;
+  dueDate: string | null;
+}

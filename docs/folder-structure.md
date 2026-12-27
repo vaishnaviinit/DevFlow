@@ -85,17 +85,16 @@ The tradeoff is a little more ceremony for a very small feature, which is well w
 ```text
 frontend/
 ├── src/
-│   └── app/               # Next.js App Router
-│       ├── layout.tsx     # Root layout
-│       ├── page.tsx       # Home page
-│       └── globals.css    # Global styles (Tailwind)
+│   ├── app/               # Routes (login, register, dashboard)
+│   ├── components/        # UI components
+│   └── lib/               # API client, session, types
 ├── public/                # Static assets
 ├── next.config.ts
 ├── tsconfig.json
 └── package.json
 ```
 
-The frontend is a standard Next.js App Router project. It is currently the default starter with no product screens yet. Details and conventions are in [frontend.md](frontend.md).
+The frontend is a standard Next.js App Router project with login, registration, and dashboard screens. The current file layout and conventions are in [frontend.md](frontend.md).
 
 ---
 

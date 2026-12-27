@@ -19,6 +19,9 @@ This document tracks the direction of DevFlow at a glance. Implemented today: au
 Done and working today.
 
 - [x] Backend and frontend project scaffolding
+- [x] Frontend: login, registration, and dashboard
+- [x] Frontend: task board with create, edit, move, and delete
+- [x] Frontend: invite members, change roles, and remove members
 - [x] PostgreSQL and Prisma set up with migrations
 - [x] Data models: `User`, `Workspace`, `WorkspaceMember`
 - [x] Authentication: registration, login, JWT, protected `/me`
@@ -41,7 +44,7 @@ Done and working today.
 
 The immediate focus: build the remaining core collaboration features and complete authentication.
 
-- [ ] Frontend: authentication screens and a dashboard shell
+- [ ] Frontend: leave workspace and transfer ownership
 
 ---
 
@@ -85,7 +88,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- The next item in "Next" is the frontend: authentication screens and a dashboard shell.
+- The next item in "Next" is leaving and transferring a workspace from the frontend.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---
