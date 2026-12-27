@@ -147,6 +147,9 @@ function Dashboard({ user }: { user: User }) {
               <Link href={`/dashboard/boards/${current.id}`} className="rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
                 Whiteboards
               </Link>
+              <Link href={`/dashboard/assistant/${current.id}`} className="rounded-xl bg-teal px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                AI assistant
+              </Link>
               <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
             </>
           )}

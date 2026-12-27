@@ -31,6 +31,7 @@ Done and working today.
 - [x] Image, document, and voice note sharing
 - [x] Collaborative whiteboard with live editing
 - [x] GitHub integration: repository linking, pull requests, issues, commits, and tasks from them
+- [x] AI assistant with document search ([ai-assistant.md](ai-assistant.md))
 - [x] Edit, delete, leave, and ownership transfer screens
 - [x] Profile page, password change, email verification, and password reset
 - [x] PostgreSQL and Prisma set up with migrations
@@ -75,8 +76,7 @@ Bigger features that build on the core.
 
 Larger efforts, taken on after the core platform is solid.
 
-- [ ] AI assistant: a FastAPI service with LangChain and a vector database
-- [ ] Document processing pipeline for AI retrieval
+- [ ] AI assistant: actions (create and update tasks), OCR, and background indexing
 - [ ] Video meetings (WebRTC)
 - [ ] Object storage for file uploads
 - [ ] Horizontal scaling: multiple instances, read replicas, queues
