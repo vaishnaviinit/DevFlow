@@ -17,6 +17,7 @@ model User {
   notifications     Notification[] @relation("NotificationUser")
   sentNotifications Notification[] @relation("NotificationActor")
   attachments       Attachment[]
+  github            GithubConnection?
   passwordHash String
   avatar       String?
   bio          String?
@@ -92,6 +93,8 @@ model Project {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
   creator     User          @relation("ProjectCreator", fields: [createdBy], references: [id])
   tasks       Task[]
+  // the linked repository, like "octocat/hello-world"
+  githubRepo  String?
 
   @@index([workspaceId])
 }
@@ -111,6 +114,9 @@ model Task {
   status      TaskStatus   @default(TODO)
   priority    TaskPriority @default(MEDIUM)
   assigneeId  String? // empty means nobody is working on it yet
+  // set when the task was made from a GitHub issue or pull request
+  githubUrl    String?
+  githubNumber Int?
   dueDate     DateTime?
   createdBy   String
   createdAt   DateTime     @default(now())
@@ -247,4 +253,23 @@ enum AttachmentKind {
   IMAGE
   DOCUMENT
   AUDIO
+}
+
+// A user's connected GitHub account.
+model GithubConnection {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  login          String // GitHub username
+  avatarUrl      String?
+  // encrypted, never the plain token
+  accessToken    String
+  // GitHub access tokens end after 8 hours. The refresh token gets a new one.
+  // These stay empty for tokens that never expire.
+  refreshToken          String? // encrypted too
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  includesPrivate Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id])
 }

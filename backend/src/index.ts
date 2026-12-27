@@ -9,6 +9,7 @@ import workspaceRoutes from "./modules/workspace/workspace.routes";
 import projectRoutes from "./modules/project/project.routes";
 import taskRoutes from "./modules/task/task.routes";
 import chatRoutes from "./modules/chat/chat.routes";
+import { accountRoutes, projectGithubRoutes } from "./modules/github/github.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
 import { downloadRoutes, uploadRoutes } from "./modules/file/file.routes";
 import {
@@ -55,7 +56,9 @@ app.use("/api/auth", authLimiter, authRoutes);
 // must come before the routes below, so it can watch their responses
 app.use(broadcastChanges);
 app.use("/api/workspaces", workspaceRoutes);
+app.use("/api/projects/:id/github", projectGithubRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/github", accountRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/workspaces/:id/messages", chatRoutes);
 app.use("/api/workspaces/:id/files", uploadRoutes);

@@ -328,6 +328,8 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
 | `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
+| `..._github_token_refresh` | Added the refresh token and expiry dates to `GithubConnection` |
+| `..._github_integration` | Added `GithubConnection`, `Project.githubRepo`, `Task.githubUrl`, and `Task.githubNumber` |
 | `..._notifications_and_attachments` | Added the `Notification` and `Attachment` models and `WorkspaceMember.lastReadAt` |
 | `..._usernames_and_chat` | Added a unique `User.username` (filled in for existing accounts) and the `Message` model |
 | `..._profile_and_email_tokens` | Added `User.emailVerifiedAt`, the `EmailToken` model, and the `EmailTokenType` enum |

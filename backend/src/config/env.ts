@@ -36,6 +36,13 @@ const envSchema = z.object({
   // folder for files shared in chat
   UPLOAD_DIR: z.string().default("uploads"),
 
+  // from your GitHub OAuth app. Without these, GitHub features are switched off.
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
+  // only change these for testing with a fake GitHub
+  GITHUB_API_URL: z.string().default("https://api.github.com"),
+  GITHUB_WEB_URL: z.string().default("https://github.com"),
+
   APP_URL: z.string().default("http://localhost:3000"),
   // like smtps://user:password@smtp.example.com:465
   // if empty, emails are printed in the terminal (only for development)

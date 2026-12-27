@@ -110,7 +110,7 @@ The table below is the quickest way to understand what currently works.
 | Tasks | **Working** | Backend API with status, priority, assignee, due date |
 | Chat | **Working** | Real-time workspace chat. See [docs/chat.md](docs/chat.md) |
 | Whiteboard | Planned | Placeholder module, no logic yet |
-| GitHub Integration | Planned | Placeholder module, no logic yet |
+| GitHub Integration | **Working** | Repositories, pull requests, issues, commits. See [docs/github.md](docs/github.md) |
 | Notifications | **Working** | In-app mentions, task assignment, unread counts. See [docs/notifications.md](docs/notifications.md) |
 | Realtime (Socket.IO) | **Working** | Live updates for workspaces, projects, and tasks. See [docs/realtime.md](docs/realtime.md) |
 | AI Assistant | Planned | Separate Python service, not started |
@@ -527,6 +527,8 @@ The backend reads its configuration from environment variables, defined in a `.e
 | `JWT_EXPIRES_IN` | How long an access token stays valid | No (default `15m`) | `15m` |
 | `REFRESH_TOKEN_DAYS` | How long a refresh token stays valid | No (default `7`) | `7` |
 | `UPLOAD_DIR` | Folder for files shared in chat | No (default `uploads`) | `uploads` |
+| `GITHUB_CLIENT_ID` | From your GitHub OAuth app | No (GitHub features off without it) | `Ov23li...` |
+| `GITHUB_CLIENT_SECRET` | Secret of that app | No | keep private |
 | `APP_URL` | Website address used in email links | No (default `http://localhost:3000`) | `http://localhost:3000` |
 | `SMTP_URL` | Mail server; if empty, emails print in the terminal | No (needed in production) | `smtps://user:pass@host:465` |
 | `MAIL_FROM` | Sender of emails | No | `DevFlow <no-reply@example.com>` |

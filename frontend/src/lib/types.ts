@@ -77,6 +77,7 @@ export interface Project {
   status: "ACTIVE" | "ARCHIVED" | "COMPLETED";
   color: string | null;
   workspaceId: string;
+  githubRepo: string | null;
 }
 
 export interface Task {
@@ -88,4 +89,28 @@ export interface Task {
   priority: TaskPriority;
   assigneeId: string | null;
   dueDate: string | null;
+  githubUrl: string | null;
+  githubNumber: number | null;
+}
+
+export interface GithubStatus {
+  configured: boolean;
+  connection: { login: string; includesPrivate: boolean } | null;
+}
+
+export interface GithubItem {
+  number: number;
+  title: string;
+  url: string;
+  author: string;
+  updatedAt: string;
+  state: string;
+}
+
+export interface GithubCommit {
+  sha: string;
+  message: string;
+  url: string;
+  author: string;
+  date: string;
 }

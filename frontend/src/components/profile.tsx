@@ -6,6 +6,7 @@ import { getSession, saveSession, updateUser } from "@/lib/session";
 import type { User } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Field } from "./ui";
 import { VerifyBanner } from "./verify-banner";
+import { ConnectCard } from "./github/connect-card";
 
 // Your details and your password.
 
@@ -46,6 +47,7 @@ export function Profile() {
           </header>
           {!user.emailVerifiedAt && <VerifyBanner email={user.email} />}
           <DetailsForm user={user} onSaved={setUser} />
+          <ConnectCard />
           <PasswordForm />
         </>
       )}

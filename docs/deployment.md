@@ -94,6 +94,7 @@ Set these on the backend host (Render). They are validated at startup.
 | `JWT_EXPIRES_IN` | For example, `15m` |
 | `REFRESH_TOKEN_DAYS` | For example, `7` |
 | `UPLOAD_DIR` | Folder for shared files; must be on persistent storage |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From an OAuth app whose callback is `<APP_URL>/github/callback` |
 | `APP_URL` | The public website address, used in email links |
 | `SMTP_URL` | Mail server address; required to send email |
 | `MAIL_FROM` | Sender name and address |

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useLiveUpdates } from "@/lib/realtime";
 import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
@@ -111,6 +112,9 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                 {data.role !== "MEMBER" && (
                   <Button variant="soft" onClick={() => setEditing(true)}>Project settings</Button>
                 )}
+                <Link href={`/dashboard/projects/${projectId}/github`} className="rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold hover:border-forest/50">
+                  GitHub
+                </Link>
                 <Button onClick={() => setOpen({ status: "TODO" })}>Add task</Button>
               </div>
             </header>
@@ -249,6 +253,12 @@ function Card({
           </span>
         )}
       </div>
+
+      {task.githubUrl && (
+        <a href={task.githubUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-teal hover:underline">
+          GitHub #{task.githubNumber}
+        </a>
+      )}
 
       {/* dragging does not work on phones, so there is a menu too */}
       <select
