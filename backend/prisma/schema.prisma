@@ -56,6 +56,7 @@ model Workspace {
   messages    Message[]
   notifications Notification[]
   attachments   Attachment[]
+  whiteboards   Whiteboard[]
 }
 
 model WorkspaceMember {
@@ -236,6 +237,7 @@ model Attachment {
   workspaceId String
   uploaderId  String
   messageId   String? // empty until the message is sent
+  boardId     String? // set when the picture is used on a whiteboard
   fileName    String
   mimeType    String
   size        Int
@@ -272,4 +274,29 @@ model GithubConnection {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   user           User     @relation(fields: [userId], references: [id])
+}
+
+model Whiteboard {
+  id          String         @id @default(cuid())
+  workspaceId String
+  title       String
+  createdBy   String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id])
+  elements    BoardElement[]
+}
+
+// One thing on a board: a line, a shape, a note... Each is saved on its own,
+// so two people drawing at once never overwrite each other.
+model BoardElement {
+  boardId String
+  id      String // made by the browser
+  data    Json // position, size, colours, text...
+  version Int // goes up with every change, the higher one wins
+  deleted Boolean    @default(false)
+  board   Whiteboard @relation(fields: [boardId], references: [id])
+
+  @@id([boardId, id])
 }

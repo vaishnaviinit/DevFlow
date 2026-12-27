@@ -1,0 +1,18 @@
+import { Router } from "express";
+import { authenticate } from "../../middleware/auth.middleware";
+import { authorize } from "../../middleware/authorize.middleware";
+import { validate } from "../../middleware/validate.middleware";
+import { boardTitleSchema } from "./whiteboard.validation";
+import * as board from "./whiteboard.controller";
+
+// Mounted at /api/workspaces/:id/boards
+// Drawing itself happens over the socket (whiteboard.socket.ts).
+const router = Router({ mergeParams: true });
+
+router.use(authenticate, authorize());
+router.get("/", board.list);
+router.post("/", validate(boardTitleSchema), board.create);
+router.patch("/:boardId", validate(boardTitleSchema), board.rename);
+router.delete("/:boardId", board.remove);
+
+export default router;

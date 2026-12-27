@@ -61,7 +61,8 @@ export const getDownload = async (fileId: string, userId: string) => {
     where: { id: fileId },
     include: { message: { select: { deletedAt: true } } },
   });
-  if (!file || file.message?.deletedAt || (!file.messageId && file.uploaderId !== userId)) {
+  const shared = file?.messageId || file?.boardId;
+  if (!file || file.message?.deletedAt || (!shared && file.uploaderId !== userId)) {
     throw NotFound("File not found");
   }
   await loadMembership(file.workspaceId, userId);

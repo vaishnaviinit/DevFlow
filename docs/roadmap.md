@@ -29,6 +29,7 @@ Done and working today.
 - [x] Workspace chat with presence, typing, mentions, edit, and delete
 - [x] In-app notifications and unread counts
 - [x] Image, document, and voice note sharing
+- [x] Collaborative whiteboard with live editing
 - [x] GitHub integration: repository linking, pull requests, issues, commits, and tasks from them
 - [x] Edit, delete, leave, and ownership transfer screens
 - [x] Profile page, password change, email verification, and password reset
@@ -63,7 +64,7 @@ Bigger features that build on the core.
 
 - [ ] Direct messages
 - [ ] Redis for caching, shared rate limiting, and socket scaling
-- [ ] Collaborative whiteboard with real-time multi-user editing
+- [ ] Whiteboard comments, grouping, and view-only access
 - [ ] GitHub webhooks and sign-in with GitHub
 - [ ] Email and push notifications
 - [ ] Background workers for email, GitHub sync, and notifications

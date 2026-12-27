@@ -144,6 +144,9 @@ function Dashboard({ user }: { user: User }) {
                 Team chat
                 <Badge count={unread.chat[current.id] ?? 0} />
               </Link>
+              <Link href={`/dashboard/boards/${current.id}`} className="rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                Whiteboards
+              </Link>
               <Button variant="soft" onClick={() => setSettings(true)}>Workspace settings</Button>
             </>
           )}

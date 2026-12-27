@@ -7,6 +7,7 @@ import { verifyAccessToken } from "../utils/jwt";
 import { userRoom, workspaceRoom } from "./rooms";
 import { setIo } from "./emit";
 import { announcePresence, registerChatHandlers } from "../modules/chat/chat.socket";
+import { boardRoom, registerBoardHandlers } from "../modules/whiteboard/whiteboard.socket";
 
 // Live updates and chat. For data changes the server only says "something changed in this workspace".
 // The website then loads the data again with the normal API, so the usual
@@ -20,7 +21,7 @@ let io: Server | null = null;
 export const startRealtime = (server: HttpServer) => {
   io = new Server(server, {
     cors: { origin: env.corsOrigins },
-    maxHttpBufferSize: 100_000, // no message needs more than this
+    maxHttpBufferSize: 500_000, // whiteboard changes can be a bit big
   });
   setIo(io);
 
@@ -46,6 +47,7 @@ export const startRealtime = (server: HttpServer) => {
 
     // Listen right away, before any "await", or the first events would be lost.
     registerChatHandlers(server, socket);
+    registerBoardHandlers(server, socket);
     socket.join(userRoom(userId));
 
     const announce = () =>
@@ -85,6 +87,12 @@ export const notifyWorkspace = async (workspaceId: string) => {
   io.to(room).emit("changed", { workspaceId });
 
   for (const socket of await io.in(room).fetchSockets()) {
-    if (!memberIds.has(socket.data.userId)) socket.leave(room);
+    if (memberIds.has(socket.data.userId)) continue;
+    socket.leave(room);
+    // also stop them seeing a whiteboard of this workspace
+    if (socket.data.board?.workspaceId === workspaceId) {
+      socket.leave(boardRoom(socket.data.board.id));
+      socket.data.board = undefined;
+    }
   }
 };

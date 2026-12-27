@@ -10,6 +10,7 @@ import projectRoutes from "./modules/project/project.routes";
 import taskRoutes from "./modules/task/task.routes";
 import chatRoutes from "./modules/chat/chat.routes";
 import { accountRoutes, projectGithubRoutes } from "./modules/github/github.routes";
+import boardRoutes from "./modules/whiteboard/whiteboard.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
 import { downloadRoutes, uploadRoutes } from "./modules/file/file.routes";
 import {
@@ -62,6 +63,7 @@ app.use("/api/github", accountRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/workspaces/:id/messages", chatRoutes);
 app.use("/api/workspaces/:id/files", uploadRoutes);
+app.use("/api/workspaces/:id/boards", boardRoutes);
 app.use("/api/files", downloadRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/workspaces/:id/invites", workspaceInviteRoutes);

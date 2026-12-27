@@ -1,0 +1,79 @@
+# Whiteboard
+
+> A shared, live drawing board inside each workspace.
+> Related: [realtime.md](realtime.md) · [files.md](files.md) · [database.md](database.md)
+
+---
+
+## Features
+
+- Several boards per workspace.
+- Pen, highlighter, eraser, rectangle, ellipse, diamond, line, arrow, text, sticky note, frame, and pictures.
+- Arrows stay attached to shapes when the shapes move.
+- Select several items, move, resize, align, layer, lock, duplicate, copy, and paste.
+- Colours, fill, thickness, dashes, text size, and transparency.
+- Undo and redo of your own changes.
+- Pan and zoom, grid, snap to grid, fit to screen.
+- Templates: retrospective, kanban, flowchart, architecture.
+- Export as PNG or SVG.
+- Live cursors, names, selection outlines, and drawing previews.
+
+Not built: comments, voting, timers, grouping, rotation, a minimap, and view-only access.
+
+---
+
+## Who Can Do What
+
+Every workspace member can view, create, rename, and draw on boards. Deleting a board is limited to its creator, admins, and the owner.
+
+---
+
+## Keyboard
+
+| Keys | Action |
+|---|---|
+| `V` `H` `P` `M` `E` | Select, move board, pen, highlighter, eraser |
+| `R` `O` `D` `L` `A` | Rectangle, ellipse, diamond, line, arrow |
+| `T` `N` `F` | Text, sticky note, frame |
+| Space and drag, or middle button | Move the board |
+| Ctrl and wheel | Zoom |
+| Shift while drawing | Square, circle, or straight line |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
+| Ctrl+A, C, X, V, D | Select all, copy, cut, paste, duplicate |
+| `[` and `]` | To back, to front |
+| Arrow keys | Nudge (with Shift, 10 units) |
+| Shift+1 | Fit everything |
+
+---
+
+## How Sharing Works
+
+Each item is saved separately, with a version number. The server accepts a change only if its version is newer. When two people change the same item at once, one change is kept and the other screen receives the saved copy. Changes to different items never conflict.
+
+Changes made while disconnected are kept in the open tab and sent after reconnecting. They are lost if the tab is closed first; the browser warns before that happens.
+
+| Client sends | Purpose |
+|---|---|
+| `board:join`, `board:leave` | Open or close a board |
+| `board:ops` | Save changes |
+| `board:preview`, `board:cursor`, `board:selection` | Live only, not saved |
+
+The server sends `board:ops`, `board:preview`, `board:users`, `board:cursor`, and `board:selection` to the others on the board. Boards are listed and managed with `GET`, `POST`, `PATCH`, and `DELETE` on `/api/workspaces/:id/boards`.
+
+Limits: 5000 items per board (deleted items included), 1500 points per drawn line.
+
+---
+
+## Code
+
+| File (in `frontend/src/components/whiteboard`) | Responsibility |
+|---|---|
+| `types.ts` | What an item is |
+| `geometry.ts` | Sizes, resizing, arrows, text wrapping |
+| `element-view.tsx` | Draws one item as SVG |
+| `use-board.ts` | Loading, saving, undo, presence |
+| `use-gestures.ts` | Mouse and touch actions |
+| `editor.tsx` | The screen and keyboard shortcuts |
+| `toolbar.tsx`, `style-panel.tsx`, `templates.ts`, `export.ts` | Tools, styles, templates, export |
+
+The backend is in `backend/src/modules/whiteboard`.

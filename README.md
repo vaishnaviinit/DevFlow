@@ -109,7 +109,7 @@ The table below is the quickest way to understand what currently works.
 | Projects | **Working** | Backend API, scoped to a workspace |
 | Tasks | **Working** | Backend API with status, priority, assignee, due date |
 | Chat | **Working** | Real-time workspace chat. See [docs/chat.md](docs/chat.md) |
-| Whiteboard | Planned | Placeholder module, no logic yet |
+| Whiteboard | **Working** | Live shared boards. See [docs/whiteboard.md](docs/whiteboard.md) |
 | GitHub Integration | **Working** | Repositories, pull requests, issues, commits. See [docs/github.md](docs/github.md) |
 | Notifications | **Working** | In-app mentions, task assignment, unread counts. See [docs/notifications.md](docs/notifications.md) |
 | Realtime (Socket.IO) | **Working** | Live updates for workspaces, projects, and tasks. See [docs/realtime.md](docs/realtime.md) |

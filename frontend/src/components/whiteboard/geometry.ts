@@ -1,0 +1,142 @@
+import type { BoardElement, ElementData, Elements } from "./types";
+
+// All the maths: sizes, moving, resizing and arrows.
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const hasPoints = (type: ElementData["type"]) =>
+  type === "pen" || type === "highlighter" || type === "line" || type === "arrow";
+
+// a box with positive width and height, even if drawn right to left
+export const normalize = (b: Box): Box => ({
+  x: Math.min(b.x, b.x + b.w),
+  y: Math.min(b.y, b.y + b.h),
+  w: Math.abs(b.w),
+  h: Math.abs(b.h),
+});
+
+export const boundsOfPoints = (points: [number, number][]): Box => {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+};
+
+// Where the line from the middle of a shape to "toward" leaves the shape.
+const edgePoint = (shape: ElementData, toward: [number, number]): [number, number] => {
+  const box = normalize(shape);
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const dx = toward[0] - cx;
+  const dy = toward[1] - cy;
+  if (!dx && !dy) return [cx, cy];
+  const hw = box.w / 2 + 6; // small gap so the arrow head does not touch
+  const hh = box.h / 2 + 6;
+
+  let scale: number;
+  if (shape.type === "ellipse") scale = 1 / Math.hypot(dx / hw, dy / hh);
+  else if (shape.type === "diamond") scale = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+  else scale = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
+
+  return [cx + dx * scale, cy + dy * scale];
+};
+
+const centre = (d: ElementData): [number, number] => [d.x + d.w / 2, d.y + d.h / 2];
+
+// The points of a line in board coordinates. An arrow that holds on to shapes
+// is worked out from where those shapes are now, so it follows them.
+export const linePoints = (data: ElementData, elements: Elements): [number, number][] => {
+  const points = (data.points ?? []).map(([px, py]): [number, number] => [data.x + px, data.y + py]);
+  if (points.length < 2 || (data.type !== "arrow" && data.type !== "line")) return points;
+
+  const start = data.startId ? elements[data.startId] : undefined;
+  const end = data.endId ? elements[data.endId] : undefined;
+  const from = start && !start.deleted ? start.data : undefined;
+  const to = end && !end.deleted ? end.data : undefined;
+
+  const last = points.length - 1;
+  const aim0 = from ? centre(from) : points[0];
+  const aim1 = to ? centre(to) : points[last];
+  const result = [...points];
+  if (from) result[0] = edgePoint(from, aim1);
+  if (to) result[last] = edgePoint(to, aim0);
+  return result;
+};
+
+export const boundsOf = (element: BoardElement, elements: Elements): Box =>
+  hasPoints(element.data.type)
+    ? boundsOfPoints(linePoints(element.data, elements))
+    : normalize(element.data);
+
+// the box around several things
+export const union = (boxes: Box[]): Box | null => {
+  if (boxes.length === 0) return null;
+  return boundsOfPoints(boxes.flatMap((b): [number, number][] => [[b.x, b.y], [b.x + b.w, b.y + b.h]]));
+};
+
+export const overlaps = (a: Box, b: Box) =>
+  a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
+
+// is box a completely inside box b
+export const inside = (a: Box, b: Box) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+// Stretch something when the box around the selection changes from "from" to "to".
+export const scaleData = (data: ElementData, from: Box, to: Box): ElementData => {
+  const sx = from.w ? to.w / from.w : 1;
+  const sy = from.h ? to.h / from.h : 1;
+  return {
+    ...data,
+    x: to.x + (data.x - from.x) * sx,
+    y: to.y + (data.y - from.y) * sy,
+    w: data.w * sx,
+    h: data.h * sy,
+    points: data.points?.map(([px, py]) => [px * sx, py * sy]),
+    fontSize: data.type === "text" ? Math.min(96, Math.max(8, data.fontSize * sy)) : data.fontSize,
+  };
+};
+
+// drop points that are very close together, so long drawings stay small
+export const simplify = (points: [number, number][], distance = 1.5) => {
+  const kept = points.filter(
+    (p, i) =>
+      i === 0 ||
+      i === points.length - 1 ||
+      Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) >= distance
+  );
+  const step = Math.ceil(kept.length / 1400);
+  return kept.filter((_, i) => i % step === 0 || i === kept.length - 1);
+};
+
+export const snap = (value: number, on: boolean) => (on ? Math.round(value / 20) * 20 : value);
+
+// break text into lines that fit a width
+export const wrapText = (text: string, width: number, fontSize: number) => {
+  const perLine = Math.max(1, Math.floor(width / (fontSize * 0.55)));
+  return text.split("\n").flatMap((paragraph) => {
+    const lines: string[] = [];
+    let line = "";
+    for (let word of paragraph.split(" ")) {
+      while (word.length > perLine) {
+        if (line) lines.push(line);
+        lines.push(word.slice(0, perLine));
+        word = word.slice(perLine);
+        line = "";
+      }
+      if (line && line.length + 1 + word.length > perLine) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = line ? `${line} ${word}` : word;
+      }
+    }
+    lines.push(line);
+    return lines;
+  });
+};

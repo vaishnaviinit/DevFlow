@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+export const boardTitleSchema = z.object({
+  title: z.string().trim().min(1, "Give the board a name").max(80),
+});
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
+const number = z.number().finite().min(-1_000_000).max(1_000_000);
+// only real colour codes, so nothing strange ends up in the page
+const color = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/);
+
+// everything that describes one item on the board
+export const elementDataSchema = z.object({
+  type: z.enum(["pen", "highlighter", "line", "arrow", "rect", "ellipse", "diamond", "text", "sticky", "image", "frame"]),
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  z: number, // drawing order
+  stroke: color,
+  fill: color,
+  strokeWidth: z.number().min(1).max(40),
+  dashed: z.boolean(),
+  opacity: z.number().min(0.1).max(1),
+  fontSize: z.number().min(8).max(96),
+  text: z.string().max(2000),
+  points: z.array(z.tuple([number, number])).max(1500).optional(),
+  fileId: z.string().max(40).optional(), // for pictures
+  startId: id.optional(), // an arrow can hold on to a shape
+  endId: id.optional(),
+  locked: z.boolean().optional(),
+});
+
+const element = z.object({
+  id,
+  version: z.number().int().min(1).max(1_000_000_000),
+  deleted: z.boolean(),
+  data: elementDataSchema,
+});
+
+const boardId = z.string().min(1).max(40);
+
+export const joinSchema = z.object({ boardId });
+export const opsSchema = z.object({ boardId, elements: z.array(element).min(1).max(200) });
+export const previewSchema = z.object({ boardId, elements: z.array(element).max(100) });
+export const cursorSchema = z.object({ boardId, x: number, y: number });
+export const selectionSchema = z.object({ boardId, ids: z.array(id).max(200) });
+
+export type BoardElementInput = z.infer<typeof element>;
