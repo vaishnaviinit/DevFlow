@@ -8,6 +8,7 @@ import type { User, Workspace } from "@/lib/types";
 import { Avatar, Button, ErrorNote, Logo } from "@/components/ui";
 import { NewWorkspaceDialog } from "@/components/dashboard/create-dialogs";
 import { Overview } from "@/components/dashboard/overview";
+import { JoinDialog } from "@/components/dashboard/join-dialog";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -32,6 +33,7 @@ function Dashboard({ user }: { user: User }) {
   );
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   // Load the list, and load it again when you come back to this tab,
   // so a workspace you were just invited to shows up.
@@ -80,6 +82,9 @@ function Dashboard({ user }: { user: User }) {
           <button onClick={() => setAdding(true)} className="mt-2 cursor-pointer px-3 py-2 text-sm font-semibold text-honey hover:underline">
             + New workspace
           </button>
+          <button onClick={() => setJoining(true)} className="mt-1 block cursor-pointer px-3 py-2 text-sm text-paper/75 hover:text-white">
+            Join with a code
+          </button>
         </nav>
 
         <div className="flex items-center gap-3 border-t border-white/10 pt-4">
@@ -110,14 +115,17 @@ function Dashboard({ user }: { user: User }) {
             <p className="mx-auto mt-2 max-w-sm text-muted">
               A workspace is your team&apos;s shared home. Projects and tasks live inside it.
             </p>
-            <Button onClick={() => setAdding(true)} className="mt-5">
-              Create workspace
-            </Button>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Button onClick={() => setAdding(true)}>Create workspace</Button>
+              <Button variant="soft" onClick={() => setJoining(true)}>Join with a code</Button>
+            </div>
           </div>
         )}
 
         {current && <Overview key={current.id} workspace={current} user={user} />}
       </main>
+
+      {joining && <JoinDialog onClose={() => setJoining(false)} />}
 
       {adding && (
         <NewWorkspaceDialog

@@ -37,6 +37,7 @@ frontend/src/
 │   ├── globals.css           # Colour tokens
 │   ├── login/page.tsx
 │   ├── register/page.tsx
+│   ├── join/[code]/page.tsx  # Where an invite link leads
 │   └── dashboard/
 │       ├── page.tsx          # Sidebar and selected workspace
 │       └── projects/[id]/page.tsx  # Task board of one project
@@ -48,11 +49,14 @@ frontend/src/
 │   │   ├── task-dialog.tsx   # Create and edit a task
 │   │   └── date-picker.tsx   # Calendar for the due date
 │   └── dashboard/
-│       ├── team.tsx          # Members and invites
+│       ├── team.tsx          # Member list and roles
+│       ├── invite-dialog.tsx # Links, codes, and invite by email
+│       ├── join-dialog.tsx   # Join with a code
 │       ├── overview.tsx      # Contents of one workspace
 │       └── create-dialogs.tsx
 └── lib/
     ├── api.ts                # All backend calls and token refresh
+    ├── invite.ts             # Invite code helpers
     ├── session.ts            # Who is logged in
     ├── task-status.ts        # Column names, colours, due dates
     └── types.ts              # Shapes of backend data

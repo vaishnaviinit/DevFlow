@@ -28,6 +28,7 @@ model User {
   createdProjects Project[]       @relation("ProjectCreator")
   createdTasks    Task[]          @relation("TaskCreator")
   assignedTasks   Task[]          @relation("TaskAssignee")
+  createdInvites  Invite[]        @relation("InviteCreator")
 }
 
 model Workspace {
@@ -41,6 +42,7 @@ model Workspace {
   owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
   members     WorkspaceMember[]
   projects    Project[]
+  invites     Invite[]
 }
 
 model WorkspaceMember {
@@ -121,4 +123,23 @@ enum TaskPriority {
   LOW
   MEDIUM
   HIGH
+}
+
+// A link or code that lets someone join a workspace.
+// Only the hash of the code is saved, like with refresh tokens.
+model Invite {
+  id          String        @id @default(cuid())
+  workspaceId String
+  codeHash    String        @unique
+  role        WorkspaceRole @default(MEMBER) // role the new person gets
+  createdBy   String
+  expiresAt   DateTime
+  maxUses     Int
+  useCount    Int           @default(0)
+  revokedAt   DateTime? // set when someone cancels the link
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id])
+  creator     User          @relation("InviteCreator", fields: [createdBy], references: [id])
+
+  @@index([workspaceId])
 }

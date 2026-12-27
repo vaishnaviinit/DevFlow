@@ -46,6 +46,7 @@ model User {
   createdProjects Project[]         @relation("ProjectCreator")
   createdTasks    Task[]            @relation("TaskCreator")
   assignedTasks   Task[]            @relation("TaskAssignee")
+  createdInvites  Invite[]          @relation("InviteCreator")
 }
 
 model Workspace {
@@ -59,6 +60,7 @@ model Workspace {
   owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
   members     WorkspaceMember[]
   projects    Project[]
+  invites     Invite[]
 }
 
 model WorkspaceMember {
@@ -111,6 +113,23 @@ model Task {
 
   @@index([projectId])
   @@index([assigneeId])
+}
+
+model Invite {
+  id          String        @id @default(cuid())
+  workspaceId String
+  codeHash    String        @unique
+  role        WorkspaceRole @default(MEMBER)
+  createdBy   String
+  expiresAt   DateTime
+  maxUses     Int
+  useCount    Int           @default(0)
+  revokedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id])
+  creator     User          @relation("InviteCreator", fields: [createdBy], references: [id])
+
+  @@index([workspaceId])
 }
 
 enum WorkspaceRole {
@@ -244,6 +263,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._workspace_module` | Added `Workspace.deletedAt`, the owner relation, and `WorkspaceMember(userId)` index |
 | `..._project_module` | Added the `Project` model, the `ProjectStatus` enum, and its indexes/relations |
 | `..._task_module` | Added the `Task` model, the `TaskStatus` and `TaskPriority` enums, and indexes |
+| `..._invite_links` | Added the `Invite` model (hashed code, role, expiry, use count) |
 | `..._refresh_tokens` | Added `User.refreshTokenExpiresAt` and a unique index on `User.refreshToken` |
 
 **Workflow:**

@@ -23,6 +23,15 @@ export interface Member {
   user: User;
 }
 
+export interface Invite {
+  id: string;
+  role: Role;
+  maxUses: number;
+  useCount: number;
+  expiresAt: string;
+  creator: { id: string; name: string };
+}
+
 export interface Project {
   id: string;
   title: string;

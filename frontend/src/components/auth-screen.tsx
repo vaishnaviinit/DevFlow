@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, signIn } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { joinPath, PENDING_INVITE } from "@/lib/invite";
 import { Button, ErrorNote, Field, Logo } from "./ui";
 
 // Login and register look almost the same, so they share this one screen.
@@ -15,9 +16,11 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
-  // already logged in? go straight to the dashboard
+  // logged in? go to the dashboard, or back to the invite you came from
   useEffect(() => {
-    if (session) router.replace("/dashboard");
+    if (!session) return;
+    const code = sessionStorage.getItem(PENDING_INVITE);
+    router.replace(code ? joinPath(code) : "/dashboard");
   }, [session, router]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {

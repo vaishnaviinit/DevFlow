@@ -358,6 +358,22 @@ Errors: `400` invalid input or assignee not in the workspace, `403` not a member
 
 ---
 
+### Invites
+
+Invite links let someone join a workspace with a code. See [workspace.md](workspace.md#invite-links).
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| `POST` | `/api/workspaces/:id/invites` | `OWNER`/`ADMIN` | Create a link. Body: `role` (`MEMBER` default, `ADMIN` by owner only), `maxUses` (1-100, default 10) |
+| `GET` | `/api/workspaces/:id/invites` | `OWNER`/`ADMIN` | List links that can still be used |
+| `DELETE` | `/api/workspaces/:id/invites/:inviteId` | `OWNER`/`ADMIN` | Cancel a link |
+| `GET` | `/api/invites/:code` | any user | Show the workspace and role behind a code |
+| `POST` | `/api/invites/:code/accept` | any user | Join the workspace |
+
+The create response is `{ "invite": { ... }, "code": "K7QM-2XPD-9RTA" }`. The code is returned only once. A wrong, expired, cancelled, or used-up code gives `404`. The `/api/invites` routes are limited to 50 requests per 15 minutes.
+
+---
+
 ## Planned Endpoints
 
 These reflect the [roadmap](roadmap.md) and are not implemented. Paths are indicative and may change.

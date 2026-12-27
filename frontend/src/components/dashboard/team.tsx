@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { Member, Role, User } from "@/lib/types";
-import { Avatar, Button, ErrorNote, Field, Modal } from "../ui";
+import { Avatar, ErrorNote } from "../ui";
 
-// The team list of a workspace, and the popup to invite people.
+// The team list of a workspace.
 // Only the owner and admins can change the team.
 
 export function Team({
@@ -94,57 +94,5 @@ export function Team({
         })}
       </ul>
     </section>
-  );
-}
-
-export function InviteDialog({
-  workspaceId,
-  onClose,
-  onInvited,
-}: {
-  workspaceId: string;
-  onClose: () => void;
-  onInvited: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
-    try {
-      await api(`/workspaces/${workspaceId}/invite`, {
-        method: "POST",
-        body: { email: form.get("email"), role: form.get("role") },
-      });
-      onInvited();
-    } catch (err) {
-      setError((err as ApiError).message);
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal title="Invite to this workspace" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        <p className="text-sm text-muted">
-          The person needs a DevFlow account first. No email is sent, the workspace just appears on their dashboard.
-        </p>
-        <Field label="Their email" name="email" type="email" placeholder="teammate@company.com" required />
-        <label className="block text-sm font-medium">
-          Role
-          <select name="role" defaultValue="MEMBER" className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm">
-            <option value="MEMBER">Member - works on tasks</option>
-            <option value="ADMIN">Admin - can also manage projects and people</option>
-          </select>
-        </label>
-        {error && <ErrorNote>{error}</ErrorNote>}
-        <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "Adding..." : "Add to workspace"}
-        </Button>
-      </form>
-    </Modal>
   );
 }

@@ -22,6 +22,7 @@ Done and working today.
 - [x] Frontend: login, registration, and dashboard
 - [x] Frontend: task board with create, edit, move, and delete
 - [x] Frontend: invite members, change roles, and remove members
+- [x] Invite links and codes (backend and frontend)
 - [x] PostgreSQL and Prisma set up with migrations
 - [x] Data models: `User`, `Workspace`, `WorkspaceMember`
 - [x] Authentication: registration, login, JWT, protected `/me`

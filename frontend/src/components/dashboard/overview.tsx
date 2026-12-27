@@ -7,7 +7,8 @@ import { dueInfo, priorityStyle, statuses } from "@/lib/task-status";
 import type { Member, Project, Task, TaskStatus, User, Workspace } from "@/lib/types";
 import { Button, ErrorNote } from "../ui";
 import { NewProjectDialog } from "./create-dialogs";
-import { InviteDialog, Team } from "./team";
+import { InviteDialog } from "./invite-dialog";
+import { Team } from "./team";
 
 // Everything shown for one workspace: numbers, projects, my tasks and team.
 
@@ -142,7 +143,11 @@ export function Overview({ workspace, user }: { workspace: Workspace; user: User
       {inviting && (
         <InviteDialog
           workspaceId={workspace.id}
-          onClose={() => setInviting(false)}
+          myRole={workspace.role}
+          onClose={() => {
+            setInviting(false);
+            reload(); // someone may have joined while this was open
+          }}
           onInvited={() => {
             setInviting(false);
             reload();

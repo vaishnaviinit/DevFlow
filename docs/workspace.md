@@ -121,6 +121,25 @@ These invariants live in the service, independent of the role gate:
 
 ---
 
+## Invite Links
+
+An owner or admin can create a link (or code) and send it any way they like. The person who receives it logs in or registers, then confirms joining.
+
+| Rule | Behaviour |
+|---|---|
+| Lifetime | 7 days |
+| Uses | Chosen at creation, 1 to 100 |
+| Role | `MEMBER` or `ADMIN`; only the owner can create an `ADMIN` link |
+| Storage | Only a SHA-256 hash of the code, so a code cannot be shown again |
+| Creator loses the role | Their links stop working |
+| Already a member | Nothing changes and no use is counted |
+
+Anyone who has a working link can join, so share it only with the intended people and cancel it if it leaks. A removed member can rejoin with a link that is still active; cancel active links when removing someone for cause.
+
+The code is in [modules/invite](../backend/src/modules/invite).
+
+---
+
 ## Design Decisions
 
 | Decision | Choice | Rationale |

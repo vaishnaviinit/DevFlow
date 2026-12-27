@@ -8,6 +8,10 @@ import authRoutes from "./modules/auth/auth.routes";
 import workspaceRoutes from "./modules/workspace/workspace.routes";
 import projectRoutes from "./modules/project/project.routes";
 import taskRoutes from "./modules/task/task.routes";
+import {
+  inviteRoutes,
+  workspaceInviteRoutes,
+} from "./modules/invite/invite.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 
 const app = express();
@@ -43,6 +47,8 @@ app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/workspaces/:id/invites", workspaceInviteRoutes);
+app.use("/api/invites", inviteRoutes);
 
 // 404 + centralized error handling — must be registered after routes.
 app.use(notFoundHandler);
