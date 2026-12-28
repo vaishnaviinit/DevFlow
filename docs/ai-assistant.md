@@ -30,7 +30,7 @@ that text.
 | Conversations | SQLite | Your server |
 
 The backend was not changed. The AI service reads the same PostgreSQL database
-in read-only mode, reads uploaded files from the upload folder, and accepts the
+in read-only mode, reads uploaded files from the upload folder or the storage bucket ([files.md](files.md)), and accepts the
 same login token.
 
 ## One Question, Step by Step

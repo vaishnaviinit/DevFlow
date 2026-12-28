@@ -17,10 +17,10 @@ export const upload = asyncHandler(async (req: WorkspaceRequest, res: Response) 
 
 export const download = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { fileId } = req.params as Record<string, string>;
-  const { file, location } = await fileService.getDownload(fileId, req.user!.id);
+  const { file, data } = await fileService.getDownload(fileId, req.user!.id);
 
   // "attachment" means the browser never runs it as a page
   res.attachment(file.fileName);
   res.type(file.mimeType);
-  res.sendFile(location, { dotfiles: "allow" });
+  res.send(data);
 });

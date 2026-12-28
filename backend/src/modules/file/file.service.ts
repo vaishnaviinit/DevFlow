@@ -1,17 +1,11 @@
 import { randomBytes } from "crypto";
-import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { env } from "../../config/env";
 import { BadRequest, NotFound } from "../../utils/app-error";
 import { loadMembership } from "../workspace/workspace.service";
 import { fileTypes } from "./file.types";
-
-// Files are saved in a folder on the server. On a real server this should be
-// cloud storage (like S3), because many hosts delete local files on restart.
-
-const folder = path.resolve(env.UPLOAD_DIR);
+import { getFile, putFile, removeFile } from "./storage";
 
 export const attachmentSelect = {
   id: true,
@@ -37,8 +31,7 @@ export const saveUpload = async (
   if (!type.matches(data)) throw BadRequest("The file does not match its extension");
 
   const storageKey = randomBytes(24).toString("hex");
-  await mkdir(folder, { recursive: true });
-  await writeFile(path.join(folder, storageKey), data);
+  await putFile(storageKey, data, type.mimeType);
 
   return prisma.attachment.create({
     data: {
@@ -67,13 +60,16 @@ export const getDownload = async (fileId: string, userId: string) => {
   }
   await loadMembership(file.workspaceId, userId);
 
-  return { file, location: path.join(folder, file.storageKey) };
+  const data = await getFile(file.storageKey);
+  if (!data) throw NotFound("File not found");
+  return { file, data };
 };
 
 export const deleteFilesOfMessage = async (messageId: string) => {
   const files = await prisma.attachment.findMany({ where: { messageId } });
   await prisma.attachment.deleteMany({ where: { messageId } });
+  // the message is already gone, so a storage problem must not fail the request
   await Promise.all(
-    files.map((f) => unlink(path.join(folder, f.storageKey)).catch(() => undefined))
+    files.map((f) => removeFile(f.storageKey).catch((e) => console.error("could not delete file", e.message)))
   );
 };

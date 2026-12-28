@@ -12,6 +12,7 @@ from ..rag import vectors
 from .chunker import chunk_sections
 from .extract import Unreadable
 from .sources import load_sources
+from .storage import StorageUnavailable
 
 # change this when chunking or the models change, to rebuild everything
 INDEX_VERSION = "2"
@@ -37,6 +38,9 @@ def sync(workspace_id: str) -> dict:
                 chunks = chunk_sections(source.load())
             except Unreadable as error:
                 chunks, problem = [], str(error)
+            except StorageUnavailable:
+                # an empty version never matches, so the next question retries
+                chunks, problem, version = [], "file storage could not be reached", ""
 
             if chunks:
                 vectors.add_chunks(

@@ -35,7 +35,7 @@ def test_word_headings_and_tables(tmp_path):
             cell.text = value
     doc.save(tmp_path / "a.docx")
 
-    sections = extract(tmp_path / "a.docx", "a.docx")
+    sections = extract((tmp_path / "a.docx").read_bytes(), "a.docx")
     assert sections[0].location == "Deploy"
     assert "We use Render." in sections[0].text
     assert "Name: api; Port: 5000" in sections[0].text
@@ -46,20 +46,19 @@ def test_sheets_slides_and_csv(tmp_path):
     book.active.append(["Owner", "Budget"])
     book.active.append(["Asha", 900])
     book.save(tmp_path / "b.xlsx")
-    assert "Owner: Asha; Budget: 900" in extract(tmp_path / "b.xlsx", "b.xlsx")[0].text
+    assert "Owner: Asha; Budget: 900" in extract((tmp_path / "b.xlsx").read_bytes(), "b.xlsx")[0].text
 
     deck = Presentation()
     slide = deck.slides.add_slide(deck.slide_layouts[0])
     slide.shapes.title.text = "Launch plan"
     deck.save(tmp_path / "c.pptx")
-    assert extract(tmp_path / "c.pptx", "c.pptx")[0].location == "slide 1"
+    assert extract((tmp_path / "c.pptx").read_bytes(), "c.pptx")[0].location == "slide 1"
 
     (tmp_path / "key").write_text("city,code\nPune,411", encoding="utf-8")
-    assert "city: Pune; code: 411" in extract(tmp_path / "key", "d.csv")[0].text
+    assert "city: Pune; code: 411" in extract((tmp_path / "key").read_bytes(), "d.csv")[0].text
 
 
 @pytest.mark.parametrize("name", ["x.zip", "x.doc", "x.pdf"])
-def test_unreadable_files_say_why(tmp_path, name):
-    (tmp_path / name).write_bytes(b"not really a document")
+def test_unreadable_files_say_why(name):
     with pytest.raises(Unreadable):
-        extract(tmp_path / name, name)
+        extract(b"not really a document", name)

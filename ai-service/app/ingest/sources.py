@@ -9,9 +9,10 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Callable
 
-from .. import config, db
+from .. import db
 from .chunker import Section
 from .extract import extract
+from .storage import read_file
 
 # messages closer than this belong to the same conversation
 CHAT_GAP = timedelta(hours=1)
@@ -169,15 +170,14 @@ def _documents(workspace_id):
         workspace_id,
     )
     for r in rows:
-        path = config.UPLOAD_DIR / r["key"]
         yield Source(
             f"file:{r['id']}",
             "document",
             r["name"],
             f"/dashboard/chat/{workspace_id}",
             # an uploaded file never changes, so we read it only once
-            _hash(r["key"], r["name"], path.is_file()),
-            lambda path=path, name=r["name"]: extract(path, name),
+            _hash(r["key"], r["name"]),
+            lambda key=r["key"], name=r["name"]: extract(read_file(key), name),
         )
 
 

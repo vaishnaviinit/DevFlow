@@ -50,7 +50,7 @@ def _decode(data: bytes) -> str:
         return data.decode("cp1252", errors="replace")
 
 
-def _pdf(path: Path) -> list[Section]:
+def _pdf(path) -> list[Section]:
     reader = PdfReader(path)
     if reader.is_encrypted and not reader.decrypt(""):
         raise Unreadable("the PDF is password protected")
@@ -92,9 +92,9 @@ def _markdown(text: str) -> list[Section]:
     return sections
 
 
-def _docx(path: Path) -> list[Section]:
+def _docx(path) -> list[Section]:
     text = []
-    for block in Document(str(path)).iter_inner_content():
+    for block in Document(path).iter_inner_content():
         if isinstance(block, Table):
             text.append(_table_rows([[c.text for c in row.cells] for row in block.rows]))
         elif block.style is not None and block.style.name.startswith("Heading"):
@@ -106,7 +106,7 @@ def _docx(path: Path) -> list[Section]:
     return _markdown("\n\n".join(text))
 
 
-def _xlsx(path: Path) -> list[Section]:
+def _xlsx(path) -> list[Section]:
     book = load_workbook(path, read_only=True, data_only=True)
     try:
         return [
@@ -117,9 +117,9 @@ def _xlsx(path: Path) -> list[Section]:
         book.close()
 
 
-def _pptx(path: Path) -> list[Section]:
+def _pptx(path) -> list[Section]:
     sections = []
-    for number, slide in enumerate(Presentation(str(path)).slides, start=1):
+    for number, slide in enumerate(Presentation(path).slides, start=1):
         text = []
         for shape in slide.shapes:
             if shape.has_text_frame:
@@ -132,25 +132,25 @@ def _pptx(path: Path) -> list[Section]:
     return sections
 
 
-def extract(path: Path, file_name: str) -> list[Section]:
+def extract(data: bytes | None, file_name: str) -> list[Section]:
     kind = Path(file_name).suffix.lower()
-    if not path.is_file():
-        raise Unreadable("the file is missing on disk")
+    if data is None:
+        raise Unreadable("the file is missing from storage")
     try:
         if kind == ".pdf":
-            sections = _pdf(path)
+            sections = _pdf(io.BytesIO(data))
         elif kind == ".docx":
-            sections = _docx(path)
+            sections = _docx(io.BytesIO(data))
         elif kind == ".xlsx":
-            sections = _xlsx(path)
+            sections = _xlsx(io.BytesIO(data))
         elif kind == ".pptx":
-            sections = _pptx(path)
+            sections = _pptx(io.BytesIO(data))
         elif kind == ".md":
-            sections = _markdown(_decode(path.read_bytes()))
+            sections = _markdown(_decode(data))
         elif kind == ".txt":
-            sections = [Section(_decode(path.read_bytes()))]
+            sections = [Section(_decode(data))]
         elif kind == ".csv":
-            rows = csv.reader(io.StringIO(_decode(path.read_bytes())))
+            rows = csv.reader(io.StringIO(_decode(data)))
             sections = [Section(_table_rows(rows))]
         else:
             raise Unreadable(f"{kind or 'this'} files are not supported")

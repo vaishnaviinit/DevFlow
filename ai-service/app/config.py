@@ -29,6 +29,13 @@ UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads"))
 if not UPLOAD_DIR.is_absolute():
     UPLOAD_DIR = BACKEND_DIR / UPLOAD_DIR
 
+# Cloud storage for shared files. Same values as the backend uses.
+S3_BUCKET = os.getenv("S3_BUCKET", "")
+S3_ENDPOINT = os.getenv("S3_ENDPOINT", "")
+S3_REGION = os.getenv("S3_REGION", "us-east-1")
+S3_ACCESS_KEY_ID = os.getenv("S3_ACCESS_KEY_ID", "")
+S3_SECRET_ACCESS_KEY = os.getenv("S3_SECRET_ACCESS_KEY", "")
+
 DATA_DIR = Path(os.getenv("AI_DATA_DIR", SERVICE_DIR / "data"))
 MODEL_DIR = Path(os.getenv("AI_MODEL_DIR", SERVICE_DIR / "data" / "models"))
 

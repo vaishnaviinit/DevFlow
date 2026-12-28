@@ -35,6 +35,13 @@ const envSchema = z.object({
   // where the website is, used to build the links inside emails
   // folder for files shared in chat
   UPLOAD_DIR: z.string().default("uploads"),
+  // cloud storage for those files (S3 compatible). If S3_BUCKET is empty,
+  // files stay in UPLOAD_DIR.
+  S3_BUCKET: z.string().optional(),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().default("us-east-1"),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   // from your GitHub OAuth app. Without these, GitHub features are switched off.
   GITHUB_CLIENT_ID: z.string().optional(),
@@ -50,7 +57,12 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default("DevFlow <no-reply@devflow.local>"),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema
+  .refine((e) => !e.S3_BUCKET || (e.S3_ENDPOINT && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY), {
+    message: "S3_ENDPOINT, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are needed with S3_BUCKET",
+    path: ["S3_BUCKET"],
+  })
+  .safeParse(process.env);
 
 if (!parsed.success) {
   const issues = parsed.error.issues

@@ -36,6 +36,22 @@ Deleting a message deletes its files.
 
 ## Storage
 
-Files are stored on the server's disk in `UPLOAD_DIR` (default `backend/uploads`, excluded from git). Back up this folder together with the database. Many hosting platforms erase local files on restart, so use object storage before deploying.
+Files are stored in one of two places, chosen by `backend/.env`:
+
+| Setting | Where files go |
+|---------|----------------|
+| `S3_BUCKET` empty | The server's disk, in `UPLOAD_DIR` (default `backend/uploads`, excluded from git) |
+| `S3_BUCKET` set | A private bucket in any S3-compatible service, such as Supabase Storage |
+
+Cloud storage also needs `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, and
+`S3_SECRET_ACCESS_KEY`. Keep the bucket private: members download through the
+backend, which checks their permission. Never commit the keys.
+
+To copy files that were saved on disk before switching, run
+`npm run files:upload` in `backend/`. It keeps the local copies. A file that is
+not found in the bucket is still looked up on disk.
+
+Use cloud storage in production, because many hosting platforms erase local
+files on restart. Back up file storage together with the database.
 
 Not built: virus scanning, a per-workspace storage limit, and cleanup of files that were uploaded but never sent.
