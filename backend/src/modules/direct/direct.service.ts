@@ -3,6 +3,7 @@ import { prisma } from "../../config/prisma";
 import { BadRequest, Conflict, Forbidden, NotFound } from "../../utils/app-error";
 import { sendToUser } from "../../realtime/emit";
 import { attachmentSelect, deleteFilesOfMessage } from "../file/file.service";
+import { sendPush } from "../push/push.service";
 import type { DirectSendInput } from "./direct.validation";
 
 // Private messages. Every query is limited to the two people involved. Owners
@@ -144,6 +145,13 @@ export const sendMessage = async (
     });
 
     announce(message, "dm:message");
+    // not awaited: a slow push service must not slow down the message
+    sendPush([other], {
+      title: message.sender.name,
+      body: message.body || "Sent a file",
+      url: `/dashboard/messages/${workspaceId}/${me}`,
+      tag: `dm:${workspaceId}:${me}`,
+    }).catch((error) => console.error("Could not send push notification:", error));
     return message;
   } catch (error) {
     // P2002: we already saved this one, the browser just sent it again

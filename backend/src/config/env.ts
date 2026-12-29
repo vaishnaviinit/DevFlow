@@ -44,6 +44,13 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   // from your GitHub OAuth app. Without these, GitHub features are switched off.
+  // push notifications. Make the key pair once: npx web-push generate-vapid-keys
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  // an address push services can use to reach the server's owner
+  VAPID_SUBJECT: z.string().default("mailto:admin@example.com"),
+  // extra push service host names, comma separated
+  PUSH_ALLOWED_HOSTS: z.string().default(""),
   // public address of this backend, so GitHub webhooks can reach it
   WEBHOOK_URL: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),

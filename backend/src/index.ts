@@ -12,6 +12,7 @@ import chatRoutes from "./modules/chat/chat.routes";
 import directRoutes from "./modules/direct/direct.routes";
 import { accountRoutes, projectGithubRoutes } from "./modules/github/github.routes";
 import webhookRoutes from "./modules/github/webhook.routes";
+import pushRoutes from "./modules/push/push.routes";
 import boardRoutes from "./modules/whiteboard/whiteboard.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
 import { downloadRoutes, uploadRoutes } from "./modules/file/file.routes";
@@ -76,6 +77,7 @@ app.use("/api/workspaces/:id/files", uploadRoutes);
 app.use("/api/workspaces/:id/boards", boardRoutes);
 app.use("/api/files", downloadRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/push", pushRoutes);
 app.use("/api/workspaces/:id/invites", workspaceInviteRoutes);
 app.use("/api/invites", inviteRoutes);
 

@@ -9,6 +9,7 @@ import { VerifyBanner } from "./verify-banner";
 import { ConnectCard } from "./github/connect-card";
 import { Devices } from "./devices";
 import { EmailSettings } from "./email-settings";
+import { PushSettings } from "./push-settings";
 
 // Your details and your password.
 
@@ -50,6 +51,7 @@ export function Profile() {
           {!user.emailVerifiedAt && <VerifyBanner email={user.email} />}
           <DetailsForm user={user} onSaved={setUser} />
           <EmailSettings user={user} onSaved={setUser} />
+          <PushSettings />
           <ConnectCard />
           <PasswordForm />
           <Devices />

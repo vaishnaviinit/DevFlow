@@ -23,6 +23,7 @@ model User {
   sessions      Session[]
   activities    Activity[]
   boardComments  BoardComment[]
+  pushSubscriptions PushSubscription[]
   directSent     DirectMessage[] @relation("DirectSender")
   directReceived DirectMessage[] @relation("DirectRecipient")
   // send an email when mentioned or given a task
@@ -359,6 +360,23 @@ model BoardComment {
   @@index([parentId])
 }
 
+// Where to send push notifications for one browser. It belongs to a login
+// session, so logging that device out also stops its notifications.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String
+  endpoint  String   @unique // an address at the browser's push service
+  p256dh    String // the browser's keys, used to encrypt the message
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+}
+
 // One logged in device. Each has its own refresh token.
 model Session {
   id         String   @id @default(cuid())
@@ -370,6 +388,7 @@ model Session {
   lastUsedAt DateTime @default(now())
   expiresAt  DateTime
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushSubscriptions PushSubscription[]
 
   @@index([userId])
 }

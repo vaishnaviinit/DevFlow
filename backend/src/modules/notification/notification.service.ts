@@ -2,6 +2,7 @@ import { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { sendToUser } from "../../realtime/emit";
 import { emailNotification } from "./notification.email";
+import { pushNotification } from "./notification.push";
 
 const PREVIEW_LENGTH = 140;
 
@@ -43,6 +44,9 @@ const create = async (userIds: string[], data: NewNotification) => {
   // not awaited: a slow mail server must not slow down chat or tasks
   emailNotification(receivers, data).catch((error) =>
     console.error("Could not send notification email:", error)
+  );
+  pushNotification(receivers, data).catch((error) =>
+    console.error("Could not send push notification:", error)
   );
 };
 

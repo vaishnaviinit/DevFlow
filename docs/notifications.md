@@ -50,6 +50,35 @@ development.
 
 ---
 
-## Not Built
+## Push Notifications
 
-Browser or phone push notifications.
+Push notifications appear on the computer or phone even when DevFlow is closed. Each person turns them on under **Push notifications** on the profile page, separately in every browser.
+
+| Event | Sent to |
+|---|---|
+| `@username` in chat or a whiteboard comment | That member |
+| A task is assigned | The assignee |
+| A direct message | The recipient |
+
+- Nothing is shown while a DevFlow window has focus.
+- Selecting a notification opens the related page.
+- A subscription belongs to the login session. Logging out, ending the device from another one, or changing the password stops it.
+- The message is encrypted between the backend and the browser. It contains the sender's name and up to 140 characters of text, which the device may show on its lock screen.
+
+### Setup
+
+1. Create a key pair once: `npx web-push generate-vapid-keys`
+2. Put `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in `backend/.env`, and set `VAPID_SUBJECT` to a `mailto:` address for your team. Restart the backend.
+
+Changing the keys invalidates existing subscriptions, so people must turn notifications off and on again. Delivery goes through the browser's own push service (Google, Mozilla, Apple, or Microsoft), which is free and needs no account. Only those services are accepted; `PUSH_ALLOWED_HOSTS` adds others.
+
+Browsers allow push on `https` sites and on `localhost`. On iPhone and iPad it works only for sites added to the home screen, which DevFlow does not yet support.
+
+### Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/push/key` | The public key, or `null` if push is not set up |
+| `POST` | `/api/push/status` | Whether this browser's `endpoint` is registered |
+| `PUT` | `/api/push/subscription` | Register: `endpoint`, `keys` |
+| `DELETE` | `/api/push/subscription` | Remove: `endpoint` |
