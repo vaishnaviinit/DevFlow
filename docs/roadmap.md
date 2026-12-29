@@ -68,7 +68,7 @@ Bigger features that build on the core.
 - [x] Direct messages
 - [ ] Redis for caching, shared rate limiting, and socket scaling
 - [ ] Whiteboard comments and grouping
-- [ ] GitHub webhooks
+- [x] GitHub webhooks
 - [ ] Push notifications
 - [ ] Background workers for email, GitHub sync, and notifications
 

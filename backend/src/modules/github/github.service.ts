@@ -217,14 +217,21 @@ export const linkRepo = async (userId: string, projectId: string, repo: string) 
   const found = await withToken(userId, (token) =>
     githubFetch<{ full_name: string }>(token, `/repos/${repo}`)
   );
+  // a webhook belongs to one repository, so a different one needs a new webhook
+  const current = await prisma.project.findUnique({ where: { id: projectId } });
+  if (current?.githubRepo !== found.full_name) {
+    await prisma.githubWebhook.deleteMany({ where: { projectId } });
+  }
   return prisma.project.update({
     where: { id: projectId },
     data: { githubRepo: found.full_name },
   });
 };
 
-export const unlinkRepo = (projectId: string) =>
-  prisma.project.update({ where: { id: projectId }, data: { githubRepo: null } });
+export const unlinkRepo = async (projectId: string) => {
+  await prisma.githubWebhook.deleteMany({ where: { projectId } });
+  return prisma.project.update({ where: { id: projectId }, data: { githubRepo: null } });
+};
 
 const needRepo = (repo: string | null) => {
   if (!repo) throw BadRequest("No repository is linked to this project");

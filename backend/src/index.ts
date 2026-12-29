@@ -11,6 +11,7 @@ import taskRoutes from "./modules/task/task.routes";
 import chatRoutes from "./modules/chat/chat.routes";
 import directRoutes from "./modules/direct/direct.routes";
 import { accountRoutes, projectGithubRoutes } from "./modules/github/github.routes";
+import webhookRoutes from "./modules/github/webhook.routes";
 import boardRoutes from "./modules/whiteboard/whiteboard.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
 import { downloadRoutes, uploadRoutes } from "./modules/file/file.routes";
@@ -35,6 +36,10 @@ app.use(
     credentials: true,
   })
 );
+
+// GitHub webhooks sign the exact bytes they send, so this must come before
+// the JSON parser below.
+app.use("/api/webhooks", webhookRoutes);
 
 // Body parsing with a sane size limit.
 app.use(express.json({ limit: "1mb" }));

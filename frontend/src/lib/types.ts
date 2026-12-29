@@ -54,6 +54,15 @@ export interface Conversation {
   last: { text: string; mine: boolean; createdAt: string } | null;
 }
 
+// automatic updates of one project. "secret" is sent only when it is made.
+export interface GithubWebhook {
+  enabled: boolean;
+  lastEventAt: string | null;
+  url: string;
+  isLocal: boolean;
+  secret?: string;
+}
+
 export interface Attachment {
   id: string;
   fileName: string;

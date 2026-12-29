@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
-import { useLiveUpdates } from "@/lib/realtime";
+import { acquireSocket, releaseSocket, useLiveUpdates } from "@/lib/realtime";
 import type { GithubCommit, GithubItem, GithubStatus, Project, Role, Task } from "@/lib/types";
 import { AppNav } from "../app-nav";
 import { Button, ErrorNote } from "../ui";
 import { ConnectCard } from "./connect-card";
 import { RepoPicker } from "./repo-picker";
+import { WebhookCard } from "./webhook-card";
 
 // The GitHub page of one project.
 
@@ -59,6 +60,20 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
   });
 
   const canManage = role !== "MEMBER";
+
+  // goes up when GitHub tells us something changed
+  const [githubVersion, setGithubVersion] = useState(0);
+  useEffect(() => {
+    const socket = acquireSocket();
+    const onEvent = (event: { projectId: string }) => {
+      if (event.projectId === projectId) setGithubVersion((v) => v + 1);
+    };
+    socket.on("github:event", onEvent);
+    return () => {
+      socket.off("github:event", onEvent);
+      releaseSocket();
+    };
+  }, [projectId]);
 
   const unlink = async () => {
     setError("");
@@ -112,13 +127,24 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
                 <p className="text-muted">Ask an owner or admin to link a repository.</p>
               )
             ) : (
-              <RepoData
-                // start fresh when the repository changes
-                key={project.githubRepo}
-                projectId={projectId}
-                tasks={tasks}
-                onImported={(task) => setTasks((old) => [task, ...old])}
-              />
+              <>
+                {canManage && (
+                  <WebhookCard
+                    key={project.githubRepo}
+                    projectId={projectId}
+                    repo={project.githubRepo}
+                    version={githubVersion}
+                  />
+                )}
+                <RepoData
+                  // start fresh when the repository changes
+                  key={project.githubRepo}
+                  projectId={projectId}
+                  tasks={tasks}
+                  version={githubVersion}
+                  onImported={(task) => setTasks((old) => [task, ...old])}
+                />
+              </>
             )}
           </>
         )}
@@ -130,10 +156,12 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
 function RepoData({
   projectId,
   tasks,
+  version,
   onImported,
 }: {
   projectId: string;
   tasks: Task[];
+  version: number;
   onImported: (task: Task) => void;
 }) {
   const [tab, setTab] = useState<Tab>("pulls");
@@ -151,7 +179,7 @@ function RepoData({
     return () => {
       ignore = true;
     };
-  }, [projectId, tab, reload]);
+  }, [projectId, tab, reload, version]);
 
   const makeTask = async (number: number) => {
     setBusy(number);

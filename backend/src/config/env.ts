@@ -44,6 +44,8 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   // from your GitHub OAuth app. Without these, GitHub features are switched off.
+  // public address of this backend, so GitHub webhooks can reach it
+  WEBHOOK_URL: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
   // only change these for testing with a fake GitHub

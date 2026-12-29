@@ -20,7 +20,7 @@ const ensureAssigneeIsMember = async (
 };
 
 // a number above every card in the column
-const topOfColumn = async (projectId: string, status: TaskStatus) => {
+export const topOfColumn = async (projectId: string, status: TaskStatus) => {
   const result = await prisma.task.aggregate({
     where: { projectId, status, deletedAt: null },
     _min: { position: true },

@@ -229,6 +229,10 @@ enum TaskPriority {
 
 ---
 
+`GithubWebhook` holds one encrypted secret per project for GitHub webhooks. `Activity.actorId` is empty when a change came from a GitHub user who is not connected to DevFlow; `externalActor` then holds their GitHub name.
+
+---
+
 ## Entity Relationship Diagram (Current)
 
 ```mermaid

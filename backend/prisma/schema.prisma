@@ -103,6 +103,7 @@ model Project {
   activities  Activity[]
   // the linked repository, like "octocat/hello-world"
   githubRepo  String?
+  githubWebhook GithubWebhook?
 
   @@index([workspaceId])
 }
@@ -289,6 +290,16 @@ model GithubConnection {
   user           User     @relation(fields: [userId], references: [id])
 }
 
+// Lets GitHub tell us about changes. Kept apart from Project, so the secret is
+// never sent along with a project.
+model GithubWebhook {
+  projectId   String    @id
+  secret      String // encrypted
+  lastEventAt DateTime? // empty until GitHub reaches us
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
 model Whiteboard {
   id          String         @id @default(cuid())
   workspaceId String
@@ -353,11 +364,12 @@ enum OAuthProvider {
 model Activity {
   id        String   @id @default(cuid())
   projectId String
-  actorId   String
+  actorId   String? // empty when it came from GitHub and the person is unknown
+  externalActor String? // their GitHub name then
   text      String // like: moved "Login" to In review
   createdAt DateTime @default(now())
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: Cascade)
 
   @@index([projectId, createdAt])
 }
