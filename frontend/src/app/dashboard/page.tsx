@@ -144,6 +144,10 @@ function Dashboard({ user }: { user: User }) {
                 Team chat
                 <Badge count={unread.chat[current.id] ?? 0} />
               </Link>
+              <Link href={`/dashboard/messages/${current.id}`} className="flex items-center gap-2 rounded-xl border border-forest px-4 py-2.5 text-sm font-semibold text-forest hover:bg-forest hover:text-white">
+                Direct messages
+                <Badge count={unread.direct?.[current.id] ?? 0} />
+              </Link>
               <Link href={`/dashboard/boards/${current.id}`} className="rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
                 Whiteboards
               </Link>

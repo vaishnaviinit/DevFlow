@@ -22,6 +22,8 @@ model User {
   passwordHash String?
   sessions      Session[]
   activities    Activity[]
+  directSent     DirectMessage[] @relation("DirectSender")
+  directReceived DirectMessage[] @relation("DirectRecipient")
   // send an email when mentioned or given a task
   emailNotifications Boolean @default(true)
   oauthAccounts OAuthAccount[]
@@ -60,6 +62,7 @@ model Workspace {
   notifications Notification[]
   attachments   Attachment[]
   whiteboards   Whiteboard[]
+  directMessages DirectMessage[]
 }
 
 model WorkspaceMember {
@@ -245,6 +248,7 @@ model Attachment {
   uploaderId  String
   messageId   String? // empty until the message is sent
   boardId     String? // set when the picture is used on a whiteboard
+  directMessageId String? // set when sent in a private message
   fileName    String
   mimeType    String
   size        Int
@@ -254,8 +258,10 @@ model Attachment {
   workspace   Workspace      @relation(fields: [workspaceId], references: [id])
   uploader    User           @relation(fields: [uploaderId], references: [id])
   message     Message?       @relation(fields: [messageId], references: [id])
+  directMessage DirectMessage? @relation(fields: [directMessageId], references: [id])
 
   @@index([messageId])
+  @@index([directMessageId])
 }
 
 enum AttachmentKind {
@@ -354,4 +360,27 @@ model Activity {
   actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
 
   @@index([projectId, createdAt])
+}
+
+// A private message between two members of a workspace. Kept apart from the
+// team chat, so nothing that reads the team chat can ever see it.
+model DirectMessage {
+  id          String    @id @default(cuid())
+  workspaceId String
+  senderId    String
+  recipientId String
+  clientId    String // made by the browser, so a resend is saved only once
+  body        String
+  createdAt   DateTime  @default(now())
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  readAt      DateTime? // set when the other person opens it
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  sender      User      @relation("DirectSender", fields: [senderId], references: [id])
+  recipient   User      @relation("DirectRecipient", fields: [recipientId], references: [id])
+  attachments Attachment[]
+
+  @@unique([senderId, clientId])
+  @@index([workspaceId, senderId, recipientId, createdAt])
+  @@index([recipientId, readAt])
 }

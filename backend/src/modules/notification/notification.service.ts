@@ -131,10 +131,24 @@ export const getUnreadCounts = async (userId: string) => {
     })
   );
 
+  // unread private messages, per workspace
+  const direct: Record<string, number> = {};
+  const unread = await prisma.directMessage.groupBy({
+    by: ["workspaceId"],
+    where: {
+      recipientId: userId,
+      readAt: null,
+      deletedAt: null,
+      workspaceId: { in: memberships.map((m) => m.workspaceId) },
+    },
+    _count: true,
+  });
+  for (const row of unread) direct[row.workspaceId] = row._count;
+
   const notifications = await prisma.notification.count({
     where: { ...visibleTo(userId), readAt: null },
   });
-  return { notifications, chat };
+  return { notifications, chat, direct };
 };
 
 // without an id, everything is marked as read

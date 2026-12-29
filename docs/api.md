@@ -391,6 +391,8 @@ The create response is `{ "invite": { ... }, "code": "K7QM-2XPD-9RTA" }`. The co
 
 `GET /api/workspaces/:id/messages?before=<id>` returns message history to members. Sending, editing, deleting, typing, and presence use Socket.IO events; see [chat.md](chat.md).
 
+Private messages between two members are under `/api/workspaces/:id/direct`; see [chat.md](chat.md#direct-messages).
+
 `POST /api/auth/register` accepts an optional `username`, `PATCH /api/auth/me` can change it, and `POST /api/workspaces/:id/invite` accepts either `email` or `username`.
 
 ---

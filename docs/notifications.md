@@ -27,7 +27,7 @@ You are never notified about your own actions. Editing a message does not create
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/notifications` | Latest 30 |
-| `GET` | `/api/notifications/unread` | `{ notifications, chat: { workspaceId: count } }` |
+| `GET` | `/api/notifications/unread` | `{ notifications, chat: { workspaceId: count }, direct: { workspaceId: count } }` |
 | `POST` | `/api/notifications/:id/read` | Mark one read |
 | `POST` | `/api/notifications/read-all` | Mark all read |
 | `POST` | `/api/workspaces/:id/messages/read` | Mark a chat read |

@@ -159,7 +159,7 @@ export const saveElements = async (
   const fileIds = accepted.flatMap((e) => (e.data.fileId ? [e.data.fileId] : []));
   if (fileIds.length > 0) {
     await prisma.attachment.updateMany({
-      where: { id: { in: fileIds }, workspaceId, uploaderId: userId, messageId: null, boardId: null },
+      where: { id: { in: fileIds }, workspaceId, uploaderId: userId, messageId: null, boardId: null, directMessageId: null },
       data: { boardId },
     });
   }

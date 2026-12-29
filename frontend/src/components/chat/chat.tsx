@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AppNav } from "../app-nav";
 import { Avatar, Button, ErrorNote } from "../ui";
 import { MessageItem } from "./message-item";
@@ -156,11 +157,11 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
             {people.map((member) => {
               const isOnline = chat.online.includes(member.user.id);
               return (
-                <li key={member.id}>
+                <li key={member.id} className="flex items-center gap-1">
                   <button
                     onClick={() => mention(member.user.username)}
                     title={`Mention @${member.user.username}`}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-line/50"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-line/50"
                   >
                     <span className="relative">
                       <Avatar name={member.user.name} />
@@ -174,6 +175,18 @@ export function Chat({ workspaceId, userId }: { workspaceId: string; userId: str
                       </span>
                     </span>
                   </button>
+                  {member.user.id !== userId && (
+                    <Link
+                      href={`/dashboard/messages/${workspaceId}/${member.user.id}`}
+                      aria-label={`Send a private message to ${member.user.name}`}
+                      title="Send a private message"
+                      className="rounded-lg p-2 text-muted hover:bg-line/50 hover:text-forest"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                        <path d="M4 5h16v11H9l-5 4V5Z" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Link>
+                  )}
                 </li>
               );
             })}

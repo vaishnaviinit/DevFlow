@@ -42,6 +42,18 @@ export interface ChatMessage {
   attachments: Attachment[];
 }
 
+// a private message between two members
+export interface DirectMessage extends ChatMessage {
+  recipientId: string;
+}
+
+// one person in the direct messages list
+export interface Conversation {
+  user: { id: string; name: string; username: string };
+  unread: number;
+  last: { text: string; mine: boolean; createdAt: string } | null;
+}
+
 export interface Attachment {
   id: string;
   fileName: string;

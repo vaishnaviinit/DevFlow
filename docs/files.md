@@ -26,7 +26,7 @@ HTML and SVG are refused because they can run scripts.
 1. `POST /api/workspaces/:id/files?name=<file name>` with the raw file as `application/octet-stream`. Members only.
 2. The server checks the extension and the first bytes, then saves the file under a random name.
 3. `chat:send` includes the returned ids in `attachmentIds`. Only the uploader's unsent files from that workspace can be attached.
-4. `GET /api/files/:fileId` returns the file to workspace members. An unsent file is visible only to its uploader.
+4. `GET /api/files/:fileId` returns the file to workspace members. An unsent file is visible only to its uploader. A file sent in a [direct message](chat.md#direct-messages) is visible only to the two people in that conversation.
 
 Downloads require the access token, so the website fetches the file and shows it from a local object URL. No token appears in a URL.
 

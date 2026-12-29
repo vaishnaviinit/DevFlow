@@ -7,10 +7,11 @@ import { acquireSocket, releaseSocket } from "./realtime";
 export interface Unread {
   notifications: number;
   chat: Record<string, number>; // workspace id -> unread messages
+  direct: Record<string, number>; // workspace id -> unread private messages
 }
 
 export const useUnread = () => {
-  const [unread, setUnread] = useState<Unread>({ notifications: 0, chat: {} });
+  const [unread, setUnread] = useState<Unread>({ notifications: 0, chat: {}, direct: {} });
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -29,7 +30,7 @@ export const useUnread = () => {
     };
 
     const socket = acquireSocket();
-    const events = ["connect", "notifications:changed", "chat:message", "chat:updated"];
+    const events = ["connect", "notifications:changed", "chat:message", "chat:updated", "dm:message", "dm:updated"];
     events.forEach((event) => socket.on(event, load));
     load();
 

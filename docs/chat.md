@@ -1,6 +1,6 @@
 # Chat Module
 
-> Real-time team chat: one channel per workspace.
+> Real-time team chat (one channel per workspace) and private messages between two members.
 > Related: [realtime.md](realtime.md) · [workspace.md](workspace.md) · [database.md](database.md)
 
 ---
@@ -14,7 +14,7 @@
 
 Images, documents, and voice notes are described in [files.md](files.md), and unread counts in [notifications.md](notifications.md).
 
-Not built: direct messages and extra channels.
+Not built: extra channels and group conversations.
 
 ---
 
@@ -55,6 +55,36 @@ Every client event is answered with `{ "ok": true, "data": ... }` or `{ "ok": fa
 
 ---
 
+## Direct Messages
+
+Any two members of a workspace can write to each other privately. The screen is at `/dashboard/messages/<workspace id>`, opened from the dashboard or from the message icon next to a name in the team chat. It supports files, voice notes, editing, deleting, unread counts, and online status.
+
+### Privacy
+
+- Only the sender and the recipient can read a conversation and its files. Owners and admins have no access and cannot delete another person's message.
+- Private messages are stored in their own table (`DirectMessage`). Team chat history, team unread counts, mention notifications, and the AI assistant do not read that table.
+- Live events are sent only to the two people.
+- Database administrators can read the stored text, because messages are not end-to-end encrypted.
+
+### Endpoints
+
+All paths start with `/api/workspaces/:id/direct` and require membership.
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/` | Other members, each with their unread count and last message |
+| `GET` | `/:userId?before=<messageId>` | History with one person, 30 at a time |
+| `POST` | `/:userId` | Send. Body: `clientId`, `body`, `attachmentIds`. 10 per 10 seconds |
+| `POST` | `/:userId/read` | Mark that person's messages as read |
+| `PATCH` | `/messages/:messageId` | Edit your own message. Body: `body` |
+| `DELETE` | `/messages/:messageId` | Delete your own message and its files |
+
+The server sends `dm:message` (new) and `dm:updated` (edited or deleted) over Socket.IO.
+
+A person who leaves the workspace can no longer open the conversation. The other person can still read it through the API, but the screen lists current members only, and no new messages can be sent to someone who has left. Direct messages do not create bell notifications or emails, and there is no typing indicator.
+
+---
+
 ## Usernames
 
 Every user has a unique `username`: 3 to 20 lowercase letters, numbers, or `_`, starting with a letter. It can be chosen at registration (generated from the name if omitted), changed on the profile page, used to invite someone, and mentioned in chat. Accounts created before usernames existed received one during migration.
@@ -69,3 +99,5 @@ Every user has a unique `username`: 3 to 20 lowercase letters, numbers, or `_`, 
 | `backend/src/modules/chat/chat.service.ts` | Permissions and database work |
 | `frontend/src/components/chat/use-chat.ts` | Client chat state |
 | `frontend/src/components/chat/chat.tsx` | Chat screen |
+| `backend/src/modules/direct/direct.service.ts` | Private messages and their permissions |
+| `frontend/src/components/direct/` | Direct messages screen |

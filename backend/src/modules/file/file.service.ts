@@ -52,10 +52,18 @@ export const saveUpload = async (
 export const getDownload = async (fileId: string, userId: string) => {
   const file = await prisma.attachment.findUnique({
     where: { id: fileId },
-    include: { message: { select: { deletedAt: true } } },
+    include: {
+      message: { select: { deletedAt: true } },
+      directMessage: { select: { deletedAt: true, senderId: true, recipientId: true } },
+    },
   });
   const shared = file?.messageId || file?.boardId;
-  if (!file || file.message?.deletedAt || (!shared && file.uploaderId !== userId)) {
+  const direct = file?.directMessage;
+  // a private file is only for the two people in that conversation
+  const allowed = direct
+    ? !direct.deletedAt && [direct.senderId, direct.recipientId].includes(userId)
+    : shared || file?.uploaderId === userId;
+  if (!file || file.message?.deletedAt || !allowed) {
     throw NotFound("File not found");
   }
   await loadMembership(file.workspaceId, userId);
@@ -65,9 +73,11 @@ export const getDownload = async (fileId: string, userId: string) => {
   return { file, data };
 };
 
-export const deleteFilesOfMessage = async (messageId: string) => {
-  const files = await prisma.attachment.findMany({ where: { messageId } });
-  await prisma.attachment.deleteMany({ where: { messageId } });
+export const deleteFilesOfMessage = async (
+  where: { messageId: string } | { directMessageId: string }
+) => {
+  const files = await prisma.attachment.findMany({ where });
+  await prisma.attachment.deleteMany({ where });
   // the message is already gone, so a storage problem must not fail the request
   await Promise.all(
     files.map((f) => removeFile(f.storageKey).catch((e) => console.error("could not delete file", e.message)))

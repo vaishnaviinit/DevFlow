@@ -225,6 +225,10 @@ enum TaskPriority {
 
 ---
 
+`DirectMessage` holds private messages: `workspaceId`, `senderId`, `recipientId`, `body`, and `readAt`. An `Attachment` sent privately points to it through `directMessageId`. It is separate from `Message` on purpose, so that no team-wide query can return private text. See [chat.md](chat.md#direct-messages).
+
+---
+
 ## Entity Relationship Diagram (Current)
 
 ```mermaid

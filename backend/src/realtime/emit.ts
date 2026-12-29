@@ -10,6 +10,6 @@ export const setIo = (server: Server) => {
   io = server;
 };
 
-export const sendToUser = (userId: string, event: string) => {
-  io?.to(userRoom(userId)).emit(event);
+export const sendToUser = (userId: string, event: string, data?: unknown) => {
+  io?.to(userRoom(userId)).emit(event, data);
 };

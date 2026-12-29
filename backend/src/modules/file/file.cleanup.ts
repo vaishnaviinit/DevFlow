@@ -8,7 +8,7 @@ const KEEP_FOR = 24 * 60 * 60 * 1000;
 const EVERY = 60 * 60 * 1000;
 
 export const cleanUnsentFiles = async () => {
-  const unused = { messageId: null, boardId: null };
+  const unused = { messageId: null, boardId: null, directMessageId: null };
   const old = await prisma.attachment.findMany({
     where: { ...unused, createdAt: { lt: new Date(Date.now() - KEEP_FOR) } },
     select: { id: true, storageKey: true },

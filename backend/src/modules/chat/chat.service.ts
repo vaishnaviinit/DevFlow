@@ -66,6 +66,7 @@ export const createMessage = async (userId: string, input: SendInput) => {
           uploaderId: userId,
           workspaceId: input.workspaceId,
           messageId: null,
+          directMessageId: null,
         },
         data: { messageId: id },
       });
@@ -132,7 +133,7 @@ export const deleteMessage = async (userId: string, messageId: string) => {
     data: { deletedAt: new Date() },
     select: messageSelect,
   });
-  await deleteFilesOfMessage(messageId);
+  await deleteFilesOfMessage({ messageId });
   await removeNotifications({ messageId });
   return hideDeleted(deleted);
 };

@@ -65,7 +65,7 @@ The immediate focus: build the remaining core collaboration features and complet
 
 Bigger features that build on the core.
 
-- [ ] Direct messages
+- [x] Direct messages
 - [ ] Redis for caching, shared rate limiting, and socket scaling
 - [ ] Whiteboard comments and grouping
 - [ ] GitHub webhooks
