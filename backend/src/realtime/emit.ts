@@ -13,3 +13,8 @@ export const setIo = (server: Server) => {
 export const sendToUser = (userId: string, event: string, data?: unknown) => {
   io?.to(userRoom(userId)).emit(event, data);
 };
+
+// everyone who has this board open
+export const sendToBoard = (boardId: string, event: string, data: unknown) => {
+  io?.to(`board:${boardId}`).emit(event, data);
+};

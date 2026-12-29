@@ -63,6 +63,21 @@ export interface GithubWebhook {
   secret?: string;
 }
 
+export interface BoardComment {
+  id: string;
+  parentId: string | null; // null for the first comment of a thread
+  body: string;
+  x: number;
+  y: number;
+  elementId: string | null;
+  dx: number;
+  dy: number;
+  createdAt: string;
+  editedAt: string | null;
+  resolvedAt: string | null;
+  author: { id: string; name: string; username: string };
+}
+
 export interface Attachment {
   id: string;
   fileName: string;
@@ -79,6 +94,8 @@ export interface AppNotification {
   createdAt: string;
   workspaceId: string;
   projectId: string | null;
+  boardId: string | null; // set for a mention in a whiteboard comment
+  commentId: string | null;
   actor: { name: string };
   workspace: { name: string };
 }

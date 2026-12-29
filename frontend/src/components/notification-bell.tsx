@@ -49,6 +49,10 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const openItem = (item: AppNotification) => {
     setOpen(false);
     api(`/notifications/${item.id}/read`, { method: "POST" }).catch(() => undefined);
+    if (item.boardId) {
+      router.push(`/dashboard/boards/${item.workspaceId}/${item.boardId}#comment-${item.commentId}`);
+      return;
+    }
     router.push(
       item.type === "MENTION" ? `/dashboard/chat/${item.workspaceId}` : `/dashboard/projects/${item.projectId}`
     );

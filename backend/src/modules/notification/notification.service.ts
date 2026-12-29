@@ -22,6 +22,8 @@ interface NewNotification {
   messageId?: string;
   taskId?: string;
   projectId?: string;
+  boardId?: string;
+  commentId?: string;
 }
 
 const create = async (userIds: string[], data: NewNotification) => {
@@ -44,6 +46,31 @@ const create = async (userIds: string[], data: NewNotification) => {
   );
 };
 
+// the members named with @username in a text
+const mentionedIn = async (workspaceId: string, body: string) => {
+  const names = [...body.matchAll(/@([a-z0-9_]{3,20})/gi)].map((m) => m[1].toLowerCase());
+  if (names.length === 0) return [];
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId, user: { username: { in: names } } },
+    select: { userId: true },
+  });
+  return members.map((m) => m.userId);
+};
+
+export const notifyCommentMentions = async (
+  comment: { id: string; boardId: string; authorId: string; body: string },
+  workspaceId: string
+) => {
+  await create(await mentionedIn(workspaceId, comment.body), {
+    type: "MENTION",
+    actorId: comment.authorId,
+    workspaceId,
+    preview: comment.body,
+    boardId: comment.boardId,
+    commentId: comment.id,
+  });
+};
+
 // finds the @usernames in a chat message and tells those members
 export const notifyMentions = async (message: {
   id: string;
@@ -51,15 +78,7 @@ export const notifyMentions = async (message: {
   senderId: string;
   body: string;
 }) => {
-  const names = [...message.body.matchAll(/@([a-z0-9_]{3,20})/gi)].map((m) => m[1].toLowerCase());
-  if (names.length === 0) return;
-
-  const members = await prisma.workspaceMember.findMany({
-    where: { workspaceId: message.workspaceId, user: { username: { in: names } } },
-    select: { userId: true },
-  });
-
-  await create(members.map((m) => m.userId), {
+  await create(await mentionedIn(message.workspaceId, message.body), {
     type: "MENTION",
     actorId: message.senderId,
     workspaceId: message.workspaceId,
@@ -85,7 +104,9 @@ export const notifyTaskAssigned = async (
 };
 
 // a deleted message or task must not live on inside a notification
-export const removeNotifications = async (where: { messageId: string } | { taskId: string }) => {
+export const removeNotifications = async (
+  where: { messageId: string } | { taskId: string } | { boardId: string } | { commentId: { in: string[] } }
+) => {
   const rows = await prisma.notification.findMany({ where, select: { userId: true } });
   if (rows.length === 0) return;
   await prisma.notification.deleteMany({ where });
@@ -105,6 +126,8 @@ export const getNotifications = async (userId: string) =>
       createdAt: true,
       workspaceId: true,
       projectId: true,
+      boardId: true,
+      commentId: true,
       actor: { select: { name: true } },
       workspace: { select: { name: true } },
     },
@@ -169,7 +192,8 @@ export const markChatRead = async (userId: string, workspaceId: string) => {
       data: { lastReadAt: now },
     }),
     prisma.notification.updateMany({
-      where: { userId, workspaceId, type: "MENTION", readAt: null },
+      // not the ones from whiteboard comments
+      where: { userId, workspaceId, type: "MENTION", boardId: null, readAt: null },
       data: { readAt: now },
     }),
   ]);

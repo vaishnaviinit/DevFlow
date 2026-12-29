@@ -11,6 +11,7 @@ export interface BoardInfo {
   workspaceId: string;
   title: string;
   canEdit: boolean;
+  manages: boolean; // the creator, an admin or the owner
 }
 
 export interface Peer {

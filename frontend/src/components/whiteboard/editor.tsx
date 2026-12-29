@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import type { Attachment } from "@/lib/types";
 import { Avatar, Button, ErrorNote } from "../ui";
 import { ElementView } from "./element-view";
+import { CommentsPanel } from "./comments-panel";
+import { newGroups } from "./groups";
+import { useComments, type CommentSpot } from "./use-comments";
 import { exportPng, exportSvg } from "./export";
 import { boundsOf, hasPoints, linePoints, normalize, union, type Box } from "./geometry";
 import { StylePanel } from "./style-panel";
@@ -32,8 +36,6 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const images = useImages(board.elements);
   const canEdit = board.board?.canEdit ?? false;
   const [chosenTool, setTool] = useState<Tool>("select");
-  // people who may only look get the hand: they can move around, nothing else
-  const tool: Tool = canEdit ? chosenTool : "hand";
   const [style, setStyle] = useState(startStyle);
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const [selection, setSelection] = useState<string[]>([]);
@@ -46,6 +48,18 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const content = useRef<SVGGElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const clipboard = useRef<ElementData[]>([]);
+
+  const session = useSession();
+  const comments = useComments(workspaceId, boardId);
+  // a notification link ends with #comment-<id>
+  const [linked] = useState(() => window.location.hash.match(/^#comment-(\w+)$/)?.[1] ?? null);
+  const [showComments, setShowComments] = useState(Boolean(linked));
+  const [openThread, setOpenThread] = useState<string | null>(linked);
+  const [spot, setSpot] = useState<CommentSpot | null>(null);
+  const press = useRef<{ x: number; y: number; target: Element } | null>(null);
+  // people who may only look get the hand: they can move around, nothing else.
+  // While comments are open everyone gets it, so dragging moves the board.
+  const tool: Tool = canEdit && !showComments ? chosenTool : "hand";
 
   const gestures = useGestures({
     svg,
@@ -94,7 +108,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   // add copies, moved a little so you can see them
   const insert = (items: ElementData[], offset: number) => {
     const top = Math.max(0, ...list.map((e) => e.data.z));
-    const copies = items.map((data, i) => ({
+    const copies = newGroups(items).map((data, i) => ({
       id: newId(),
       data: { ...data, x: data.x + offset, y: data.y + offset, z: top + i + 1, locked: false, startId: undefined, endId: undefined },
     }));
@@ -109,6 +123,20 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
         ? { ...e.data, x: 0, y: 0, points: linePoints(e.data, shown) }
         : e.data
     );
+  };
+
+  const groupIds = new Set(selected.map((e) => e.data.groupId));
+  const oneGroup = groupIds.size === 1 && !groupIds.has(undefined);
+  const canGroup = selected.length > 1 && !oneGroup;
+  const canUngroup = selected.some((e) => e.data.groupId);
+
+  const group = () => {
+    if (!canGroup) return;
+    const groupId = newId();
+    change((data) => ({ ...data, groupId }));
+  };
+  const ungroup = () => {
+    if (canUngroup) change((data) => ({ ...data, groupId: undefined }));
   };
 
   const reorder = (front: boolean) => {
@@ -177,13 +205,65 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
     return () => element.removeEventListener("wheel", wheel);
   }, []);
 
+  /* ---- comments ---- */
+
+  // the first comment of a thread may be named by the id of one of its replies
+  const openId = comments.comments.find((c) => c.id === openThread)?.parentId ?? openThread;
+  const threads = comments.comments.filter((c) => !c.parentId);
+
+  // a pin follows its item, and stays where it was if the item is deleted
+  const pinAt = (pin: { x: number; y: number; dx: number; dy: number; elementId?: string | null }) => {
+    const element = pin.elementId ? shown[pin.elementId] : undefined;
+    if (!element || element.deleted) return { x: pin.x, y: pin.y };
+    const box = boundsOf(element, shown);
+    return { x: box.x + pin.dx, y: box.y + pin.dy };
+  };
+
+  const closeComments = () => {
+    setShowComments(false);
+    setOpenThread(null);
+    setSpot(null);
+  };
+
+  const showThread = (id: string | null) => {
+    setSpot(null);
+    setOpenThread(id);
+    const thread = threads.find((t) => t.id === id);
+    if (!thread) return;
+    setShowComments(true);
+    const { x, y } = pinAt(thread);
+    // only move the board if the pin is off the screen
+    const { width, height } = size();
+    const [sx, sy] = [view.x + x * view.zoom, view.y + y * view.zoom];
+    if (sx < 40 || sy < 90 || sx > width - 360 || sy > height - 90) {
+      setView((v) => ({ ...v, x: width / 3 - x * v.zoom, y: height / 2 - y * v.zoom }));
+    }
+  };
+
+  // while comments are open, a click (not a drag) starts a new one
+  const placeComment = (e: React.PointerEvent) => {
+    const start = press.current;
+    press.current = null;
+    if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return;
+    const rect = size();
+    const x = (e.clientX - rect.left - view.x) / view.zoom;
+    const y = (e.clientY - rect.top - view.y) / view.zoom;
+    const id = start.target.closest("[data-id]")?.getAttribute("data-id");
+    const element = id ? shown[id] : undefined;
+    const box = element && boundsOf(element, shown);
+    setOpenThread(null);
+    setSpot({ x, y, elementId: element?.id, dx: box ? x - box.x : 0, dy: box ? y - box.y : 0 });
+  };
+
   // show the whole drawing when the board first opens
   const fitted = useRef(false);
   useEffect(() => {
     if (fitted.current || !board.board) return;
     fitted.current = true;
     // wait for the next frame, when the screen size is known
-    if (list.length) requestAnimationFrame(() => fit());
+    const thread = comments.comments.find((c) => c.id === openId);
+    if (thread) requestAnimationFrame(() => fit({ x: pinAt(thread).x - 200, y: pinAt(thread).y - 150, w: 400, h: 300 }));
+    else if (list.length) requestAnimationFrame(() => fit());
   });
 
   /* ---- pictures ---- */
@@ -271,6 +351,8 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
 
       if (ctrl && key === "z") return run(e.shiftKey ? board.redo : board.undo);
       if (ctrl && key === "y") return run(board.redo);
+      // Ctrl+G groups, Ctrl+Shift+G ungroups
+      if (ctrl && key === "g") return run(e.shiftKey ? ungroup : group);
       if (ctrl && key === "a") return run(() => setSelection(list.map((x) => x.id)));
       if (ctrl && key === "d") return run(() => (copy(), insert(clipboard.current, 24)));
       if (ctrl && key === "c") return copy();
@@ -281,7 +363,9 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
       if (ctrl) return;
 
       if (key === "i") run(() => setShowIcons((open) => !open));
+      else if (key === "c") run(() => (showComments ? closeComments() : setShowComments(true)));
       else if (key === "escape") {
+        closeComments();
         setShowIcons(false);
         setSelection([]);
         setTool("select");
@@ -334,6 +418,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
     const id = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-id]")?.getAttribute("data-id");
     const element = id ? shown[id] : undefined;
     if (element && !element.data.locked && element.data.type !== "image" && !["pen", "highlighter"].includes(element.data.type)) {
+      // also the way to pick one item inside a group
       setSelection([element.id]);
       setTyping(element.id);
     }
@@ -382,9 +467,21 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
         ref={svg}
         aria-label="Whiteboard"
         className="h-full w-full touch-none"
-        style={{ cursor }}
+        style={{ cursor: showComments ? "crosshair" : cursor }}
         {...gestures.handlers}
-        onDoubleClick={doubleClick}
+        onPointerDown={(e) => {
+          // a second finger means zooming, not commenting
+          press.current =
+            showComments && e.button === 0 && !press.current
+              ? { x: e.clientX, y: e.clientY, target: e.target as Element }
+              : null;
+          gestures.handlers.onPointerDown(e);
+        }}
+        onPointerUp={(e) => {
+          gestures.handlers.onPointerUp(e);
+          if (showComments) placeComment(e);
+        }}
+        onDoubleClick={showComments ? undefined : doubleClick}
       >
         {showGrid && view.zoom > 0.3 && (
           <>
@@ -473,6 +570,30 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
         />
       )}
 
+      {/* comment pins. Resolved ones show only while you read them */}
+      {threads.map((thread, i) => {
+        if (thread.resolvedAt && thread.id !== openId) return null;
+        const { x, y } = pinAt(thread);
+        return (
+          <button
+            key={thread.id}
+            onClick={() => showThread(thread.id)}
+            aria-label={`Comment ${i + 1} by ${thread.author.name}`}
+            title={thread.body.slice(0, 100)}
+            className={`absolute flex h-7 w-7 -translate-y-full cursor-pointer items-center justify-center rounded-full rounded-bl-none border-2 border-white text-xs font-bold text-white shadow-md ${thread.id === openId ? "bg-clay" : "bg-forest"}`}
+            style={{ left: view.x + x * view.zoom, top: view.y + y * view.zoom }}
+          >
+            {i + 1}
+          </button>
+        );
+      })}
+      {spot && (
+        <span
+          className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full border-2 border-white bg-clay shadow-md"
+          style={{ left: view.x + pinAt(spot).x * view.zoom, top: view.y + pinAt(spot).y * view.zoom }}
+        />
+      )}
+
       {/* teammates' mouse pointers */}
       {board.peers.map((peer) =>
         peer.cursor ? (
@@ -507,6 +628,14 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               <Avatar name={peer.name} />
             </button>
           ))}
+          <button
+            onClick={() => (showComments ? closeComments() : (setShowComments(true), setSelection([])))}
+            aria-pressed={showComments}
+            title="Comments (C)"
+            className={`${small} aria-pressed:bg-forest aria-pressed:text-white`}
+          >
+            Comments{threads.some((t) => !t.resolvedAt) && ` (${threads.filter((t) => !t.resolvedAt).length})`}
+          </button>
           <details className={`relative ${canEdit ? "" : "hidden"}`}>
             <summary className={`list-none ${small}`}>Templates</summary>
             <div className={`absolute right-0 z-20 mt-2 w-44 p-1.5 ${panel}`}>
@@ -546,6 +675,8 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               <button onClick={() => reorder(true)} className={small}>To front</button>
               <button onClick={() => reorder(false)} className={small}>To back</button>
               <button onClick={() => change((d) => ({ ...d, locked: !locked }))} className={small}>{locked ? "Unlock" : "Lock"}</button>
+              {canGroup && <button onClick={group} title="Ctrl+G" className={small}>Group</button>}
+              {canUngroup && <button onClick={ungroup} title="Ctrl+Shift+G" className={small}>Ungroup</button>}
               <button onClick={remove} className={`${small} text-clay`}>Delete</button>
               {selected.length > 1 &&
                 (["left", "centre", "right", "top", "middle", "bottom"] as const).map((side) => (
@@ -575,6 +706,24 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
           <Button variant="soft" onClick={() => fit()} title="Show everything (Shift+1)">Fit</Button>
         </div>
       </div>
+
+      {showComments && session && (
+        <CommentsPanel
+          actions={comments}
+          threads={threads}
+          openId={openId}
+          spot={spot}
+          myId={session.user.id}
+          manages={board.board?.manages ?? false}
+          canEdit={canEdit}
+          onOpen={showThread}
+          onStarted={(id) => {
+            setSpot(null);
+            setOpenThread(id);
+          }}
+          onClose={closeComments}
+        />
+      )}
 
       {showIcons && canEdit && <IconLibrary onPick={addIcon} onClose={() => setShowIcons(false)} />}
 

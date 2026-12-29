@@ -22,6 +22,7 @@ model User {
   passwordHash String?
   sessions      Session[]
   activities    Activity[]
+  boardComments  BoardComment[]
   directSent     DirectMessage[] @relation("DirectSender")
   directReceived DirectMessage[] @relation("DirectRecipient")
   // send an email when mentioned or given a task
@@ -227,6 +228,8 @@ model Notification {
   messageId   String?
   taskId      String?
   projectId   String?
+  boardId     String? // set for a mention in a whiteboard comment
+  commentId   String?
   readAt      DateTime?
   createdAt   DateTime         @default(now())
   user        User             @relation("NotificationUser", fields: [userId], references: [id])
@@ -235,6 +238,7 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([messageId])
+  @@index([commentId])
 }
 
 enum NotificationType {
@@ -312,6 +316,7 @@ model Whiteboard {
   viewOnlyIds String[]       @default([])
   workspace   Workspace      @relation(fields: [workspaceId], references: [id])
   elements    BoardElement[]
+  comments    BoardComment[]
 }
 
 // One thing on a board: a line, a shape, a note... Each is saved on its own,
@@ -325,6 +330,33 @@ model BoardElement {
   board   Whiteboard @relation(fields: [boardId], references: [id])
 
   @@id([boardId, id])
+}
+
+// A comment pinned to a board. The first one of a thread has the position,
+// replies point to it with parentId.
+model BoardComment {
+  id         String         @id @default(cuid())
+  boardId    String
+  parentId   String?
+  authorId   String
+  body       String
+  // where the pin is. With an elementId it follows that item, dx and dy away
+  // from its top left corner. x and y are used if the item is gone.
+  x          Float          @default(0)
+  y          Float          @default(0)
+  elementId  String?
+  dx         Float          @default(0)
+  dy         Float          @default(0)
+  createdAt  DateTime       @default(now())
+  editedAt   DateTime?
+  resolvedAt DateTime?
+  board      Whiteboard     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent     BoardComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    BoardComment[] @relation("CommentReplies")
+
+  @@index([boardId, createdAt])
+  @@index([parentId])
 }
 
 // One logged in device. Each has its own refresh token.

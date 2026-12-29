@@ -13,13 +13,15 @@
 - Select several items, move, resize, align, layer, lock, duplicate, copy, and paste.
 - Colours, fill, thickness, dashes, text size, and transparency.
 - Undo and redo of your own changes.
+- Group items so that they move and resize together.
+- Comments pinned to the board or to an item, with replies and `@mentions`.
 - Pan and zoom, grid, snap to grid, fit to screen.
 - A searchable library of 149 developer icons (databases, servers, queues, clouds, languages, AI), added by click or drag. Arrows attach to them.
 - Templates: retrospective, kanban, flowchart, architecture, full stack app.
 - Export as PNG or SVG.
 - Live cursors, names, selection outlines, and drawing previews.
 
-Not built: comments, voting, timers, grouping, rotation, and a minimap.
+Not built: voting, timers, rotation, and a minimap.
 
 ---
 
@@ -48,6 +50,45 @@ requests. Owners, admins, and the creator can always draw.
 
 ---
 
+## Grouping
+
+Select two or more items and choose **Group**, or press `Ctrl+G`. Clicking any item of a group selects all of it, so moving, resizing, aligning, duplicating, erasing, and deleting apply to the whole group. **Ungroup** (`Ctrl+Shift+G`) separates them. Double-click an item with text to work on it alone.
+
+A group is a shared `groupId` on each item, so it is saved, synced, and undone like any other change. Groups are one level deep: grouping two groups merges them.
+
+---
+
+## Comments
+
+Choose **Comments**, or press `C`. Click the board or an item to start a thread. Dragging still moves the board. A pin attached to an item follows it; if the item is deleted, the pin stays where the comment was made.
+
+| Action | Who |
+|---|---|
+| Read, comment, reply | Every workspace member, including view-only |
+| Edit | The author |
+| Delete | The author, or the board's creator, an admin, or the owner |
+| Resolve and reopen | The thread's author, or anyone who may draw |
+
+- Deleting the first comment of a thread deletes its replies.
+- Replying to a resolved thread reopens it.
+- `@username` sends a notification, and an email if enabled, that opens the board at that thread.
+- Comments are not part of PNG or SVG exports, and the AI assistant does not read them.
+- Limits: 2000 characters per comment, 2000 comments per board, 30 writes per minute per person.
+
+Endpoints, under `/api/workspaces/:id/boards/:boardId/comments`:
+
+| Method | Path | Body |
+|---|---|---|
+| `GET` | `/` | |
+| `POST` | `/` | `body`, and either `parentId` or `x`, `y`, `elementId`, `dx`, `dy` |
+| `PATCH` | `/:commentId` | `body` |
+| `PUT` | `/:commentId/resolved` | `resolved` |
+| `DELETE` | `/:commentId` | |
+
+The server sends `board:comments` to people who have the board open, and their screens load the list again.
+
+---
+
 ## Keyboard
 
 | Keys | Action |
@@ -56,6 +97,8 @@ requests. Owners, admins, and the creator can always draw.
 | `R` `O` `D` `L` `A` | Rectangle, ellipse, diamond, line, arrow |
 | `T` `N` `F` | Text, sticky note, frame |
 | `I` | Open or close the icon library |
+| `C` | Open or close comments |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
 | Space and drag, or middle button | Move the board |
 | Ctrl and wheel | Zoom |
 | Shift while drawing | Square, circle, or straight line |
@@ -94,6 +137,8 @@ Limits: 5000 items per board (deleted items included), 1500 points per drawn lin
 | `element-view.tsx` | Draws one item as SVG |
 | `use-board.ts` | Loading, saving, undo, presence |
 | `use-gestures.ts` | Mouse and touch actions |
+| `groups.ts` | Picking and copying groups |
+| `use-comments.ts`, `comments-panel.tsx` | Comment threads |
 | `editor.tsx` | The screen and keyboard shortcuts |
 | `icons.ts`, `icon-library.tsx`, `icon-glyph.tsx` | Icon catalog, search panel, drawing an icon |
 | `toolbar.tsx`, `style-panel.tsx`, `templates.ts`, `export.ts` | Tools, styles, templates, export |

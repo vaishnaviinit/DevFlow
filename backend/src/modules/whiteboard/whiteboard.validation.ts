@@ -34,6 +34,7 @@ export const elementDataSchema = z.object({
   startId: id.optional(), // an arrow can hold on to a shape
   endId: id.optional(),
   locked: z.boolean().optional(),
+  groupId: id.optional(), // items with the same id move together
 });
 
 const element = z.object({
@@ -44,6 +45,23 @@ const element = z.object({
 });
 
 const boardId = z.string().min(1).max(40);
+
+const commentText = z.string().trim().min(1, "Comment is empty").max(2000, "Comment is too long");
+
+// a new thread has a position, a reply only names the thread
+export const commentCreateSchema = z.object({
+  body: commentText,
+  parentId: id.optional(),
+  x: number.default(0),
+  y: number.default(0),
+  elementId: id.optional(),
+  dx: number.default(0),
+  dy: number.default(0),
+});
+export const commentEditSchema = z.object({ body: commentText });
+export const commentResolveSchema = z.object({ resolved: z.boolean() });
+
+export type CommentInput = z.infer<typeof commentCreateSchema>;
 
 export const joinSchema = z.object({ boardId });
 export const opsSchema = z.object({ boardId, elements: z.array(element).min(1).max(200) });

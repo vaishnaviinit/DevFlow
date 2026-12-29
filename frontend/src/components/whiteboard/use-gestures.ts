@@ -13,6 +13,7 @@ import {
   type Box,
 } from "./geometry";
 import { newId } from "./use-board";
+import { withGroups } from "./groups";
 import type { BoardElement, ElementData, Elements, Style, Tool, View } from "./types";
 
 // What happens when you press, drag and let go with the mouse or a finger.
@@ -116,7 +117,7 @@ export function useGestures({
   const eraseAt = (clientX: number, clientY: number, ids: Set<string>) => {
     const id = document.elementFromPoint(clientX, clientY)?.closest("[data-id]")?.getAttribute("data-id");
     if (id && elements[id] && !elements[id].data.locked) {
-      ids.add(id);
+      withGroups([id], elements).forEach((member) => ids.add(member));
       setErasing([...ids]);
     }
   };
@@ -174,8 +175,10 @@ export function useGestures({
         return;
       }
 
-      let next = selection.includes(id) ? selection : event.shiftKey ? [...selection, id] : [id];
-      if (event.shiftKey && selection.includes(id)) next = selection.filter((s) => s !== id);
+      // clicking one item of a group picks the whole group
+      const group = withGroups([id], elements);
+      let next = selection.includes(id) ? selection : event.shiftKey ? [...selection, ...group] : group;
+      if (event.shiftKey && selection.includes(id)) next = selection.filter((s) => !group.includes(s));
       setSelection(next);
 
       // moving a frame also moves what is inside it
@@ -187,7 +190,9 @@ export function useGestures({
           if (inside(boundsOf(e, elements), normalize(frame.data))) moving.add(e.id);
         }
       }
-      const items = [...moving].map((i) => elements[i]).filter((e) => e && !e.data.locked);
+      // a frame may hold only part of a group, take the rest along
+      const all = next.length > 1 || moving.size > 1 ? withGroups([...moving], elements) : [...moving];
+      const items = all.map((i) => elements[i]).filter((e) => e && !e.data.locked);
       drag.current = { mode: "move", start: point, items, moved: false };
       return;
     }
@@ -264,7 +269,7 @@ export function useGestures({
         // a frame is picked only when the whole frame is inside
         return e.data.type === "frame" ? inside(b, box) : overlaps(b, box);
       });
-      setSelection([...new Set([...d.keep, ...hit.map((e) => e.id)])]);
+      setSelection(withGroups([...new Set([...d.keep, ...hit.map((e) => e.id)])], elements));
     } else if (d.mode === "move") {
       let dx = x - d.start[0];
       let dy = y - d.start[1];

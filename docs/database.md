@@ -233,6 +233,10 @@ enum TaskPriority {
 
 ---
 
+`BoardComment` holds whiteboard comments. A thread is a comment with no `parentId`, and replies point to it. `Notification.boardId` and `commentId` are set when a comment mentions someone.
+
+---
+
 ## Entity Relationship Diagram (Current)
 
 ```mermaid

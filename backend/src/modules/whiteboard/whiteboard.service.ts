@@ -2,6 +2,7 @@ import { Prisma, WorkspaceRole } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { BadRequest, Forbidden, NotFound } from "../../utils/app-error";
 import { loadMembership } from "../workspace/workspace.service";
+import { removeNotifications } from "../notification/notification.service";
 import type { BoardElementInput } from "./whiteboard.validation";
 
 const MAX_ELEMENTS = 5000;
@@ -96,6 +97,7 @@ export const deleteBoard = async (
     throw Forbidden("Only the creator, an admin or the owner can delete this board");
   }
   await prisma.whiteboard.update({ where: { id: boardId }, data: { deletedAt: new Date() } });
+  await removeNotifications({ boardId });
   return { id: boardId };
 };
 
@@ -107,7 +109,11 @@ export const openBoard = async (boardId: string, userId: string) => {
   });
   if (!board) throw NotFound("Board not found");
   const { membership } = await loadMembership(board.workspaceId, userId);
-  return { ...board, canEdit: canEdit(board, userId, membership.role) };
+  return {
+    ...board,
+    canEdit: canEdit(board, userId, membership.role),
+    manages: managesBoard(board, userId, membership.role),
+  };
 };
 
 export const getElements = (boardId: string) =>

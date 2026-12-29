@@ -34,6 +34,7 @@ export interface ElementData {
   startId?: string; // arrow start holds on to this shape
   endId?: string;
   locked?: boolean;
+  groupId?: string; // items with the same id move together
 }
 
 export interface BoardElement {
