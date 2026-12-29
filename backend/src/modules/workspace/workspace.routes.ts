@@ -1,3 +1,5 @@
+import rateLimit from "express-rate-limit";
+import type { AuthRequest } from "../../middleware/auth.middleware";
 import { Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware";
 import { authorize } from "../../middleware/authorize.middleware";
@@ -32,9 +34,18 @@ router.patch(
 router.delete("/:id", authorize("OWNER"), workspace.remove);
 
 /* ---- Members ---- */
+// inviting can send email, so limit how often one person can do it
+const inviteLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 40,
+  keyGenerator: (req) => (req as AuthRequest).user!.id,
+  message: { success: false, message: "Too many invitations, try again later" },
+});
+
 router.post(
   "/:id/invite",
   authorize("OWNER", "ADMIN"),
+  inviteLimit,
   validate(inviteMemberSchema),
   workspace.invite
 );

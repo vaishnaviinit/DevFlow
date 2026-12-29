@@ -39,8 +39,8 @@ model User {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   lastLoginAt     DateTime?
-  refreshToken          String?   @unique
-  refreshTokenExpiresAt DateTime?
+  sessions        Session[]
+  oauthAccounts   OAuthAccount[]
   memberships     WorkspaceMember[]
   ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
   createdProjects Project[]         @relation("ProjectCreator")
@@ -239,7 +239,6 @@ erDiagram
         string passwordHash
         boolean isActive
         datetime lastLoginAt
-        string refreshToken
     }
     WORKSPACE {
         string id PK
@@ -336,6 +335,7 @@ Prisma migrations are versioned SQL files in `prisma/migrations/`:
 | `..._profile_and_email_tokens` | Added `User.emailVerifiedAt`, the `EmailToken` model, and the `EmailTokenType` enum |
 | `..._invite_links` | Added the `Invite` model (hashed code, role, expiry, use count) |
 | `..._refresh_tokens` | Added `User.refreshTokenExpiresAt` and a unique index on `User.refreshToken` |
+| `..._sessions_oauth_email_invites` | Added `Session`, `OAuthAccount`, and `Invite.email`; moved refresh tokens into sessions; made `passwordHash` optional |
 
 **Workflow:**
 
@@ -384,7 +384,7 @@ The near-term scaling levers are covered in [system-design.md](system-design.md#
 ## Best Practices
 
 - Access the database only from services, never from controllers.
-- Use a Prisma `select` to return only the fields a response needs, and never select `passwordHash` or `refreshToken`.
+- Use a Prisma `select` to return only the fields a response needs, and never select `passwordHash`.
 - Add an index whenever a new query filters, sorts, or joins on a column.
 - Enforce real invariants with database constraints, not only application code.
 - Create a new migration for every schema change; never edit an applied one.
@@ -393,8 +393,8 @@ The near-term scaling levers are covered in [system-design.md](system-design.md#
 
 ## Developer Notes
 
-- `passwordHash` and `refreshToken` are sensitive columns on `User`. The auth service uses a `publicUserSelect` that excludes them (see [authentication.md](authentication.md)).
-- `refreshToken` holds a SHA-256 hash of the current refresh token, and `refreshTokenExpiresAt` its expiry (see [authentication.md](authentication.md#refresh-tokens-and-logout)).
+- `passwordHash` is a sensitive column on `User` (empty for Google and GitHub sign-ups). The auth code uses a `publicUserSelect` that excludes it (see [authentication.md](authentication.md)).
+- `Session` holds one row per logged-in device with a SHA-256 hash of its refresh token, and `OAuthAccount` links Google or GitHub accounts (see [authentication.md](authentication.md#refresh-tokens-and-logout)).
 - `isActive` supports deactivating accounts; the `/me` endpoint reads the live record so a deactivation takes effect immediately.
 - Open `npm run prisma:studio` to browse and edit the database visually during development.
 

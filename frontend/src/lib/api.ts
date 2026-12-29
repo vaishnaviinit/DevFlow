@@ -113,6 +113,12 @@ export const signIn = async (
   saveSession(await read<Session>(res));
 };
 
+// Google or GitHub sent us back with a one-time code.
+export const signInWithProvider = async (provider: string, code: string, state: string) => {
+  const res = await send(`/auth/oauth/${provider}`, "POST", { code, state });
+  saveSession(await read<Session>(res));
+};
+
 export const signOut = async () => {
   const session = getSession();
   clearSession(); // log out on screen right away

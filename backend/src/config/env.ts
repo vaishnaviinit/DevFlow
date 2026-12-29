@@ -50,6 +50,14 @@ const envSchema = z.object({
   GITHUB_API_URL: z.string().default("https://api.github.com"),
   GITHUB_WEB_URL: z.string().default("https://github.com"),
 
+  // Sign in with Google. From Google Cloud Console > Credentials.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // only change these for testing with a fake Google
+  GOOGLE_AUTH_URL: z.string().default("https://accounts.google.com/o/oauth2/v2/auth"),
+  GOOGLE_TOKEN_URL: z.string().default("https://oauth2.googleapis.com/token"),
+  GOOGLE_USERINFO_URL: z.string().default("https://openidconnect.googleapis.com/v1/userinfo"),
+
   APP_URL: z.string().default("http://localhost:3000"),
   // like smtps://user:password@smtp.example.com:465
   // if empty, emails are printed in the terminal (only for development)

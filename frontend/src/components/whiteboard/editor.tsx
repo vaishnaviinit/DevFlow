@@ -30,7 +30,10 @@ const small = "cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold hov
 export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId: string }) {
   const board = useBoard(boardId);
   const images = useImages(board.elements);
-  const [tool, setTool] = useState<Tool>("select");
+  const canEdit = board.board?.canEdit ?? false;
+  const [chosenTool, setTool] = useState<Tool>("select");
+  // people who may only look get the hand: they can move around, nothing else
+  const tool: Tool = canEdit ? chosenTool : "hand";
   const [style, setStyle] = useState(startStyle);
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const [selection, setSelection] = useState<string[]>([]);
@@ -67,7 +70,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const list = Object.values(shown)
     .filter((e) => !e.deleted)
     .sort((a, b) => a.data.z - b.data.z || a.id.localeCompare(b.id));
-  const selected = selection.map((id) => shown[id]).filter((e) => e && !e.deleted);
+  const selected = canEdit ? selection.map((id) => shown[id]).filter((e) => e && !e.deleted) : [];
   const selectionBox = union(selected.map((e) => boundsOf(e, shown)));
   const locked = selected.some((e) => e.data.locked);
 
@@ -186,6 +189,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   /* ---- pictures ---- */
 
   const addImage = async (file: File) => {
+    if (!canEdit) return;
     board.setError("");
     try {
       const bitmap = await createImageBitmap(file);
@@ -325,6 +329,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   };
 
   const doubleClick = (e: React.MouseEvent) => {
+    if (!canEdit) return;
     // the pointer is captured, so ask what is under the mouse
     const id = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-id]")?.getAttribute("data-id");
     const element = id ? shown[id] : undefined;
@@ -485,7 +490,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
           </Link>
           <span className="max-w-48 truncate font-display font-semibold">{board.board?.title ?? "Loading..."}</span>
           <span role="status" className="text-xs text-muted">
-            {!board.connected ? "Offline" : board.saving ? "Saving..." : "Saved"}
+            {!board.connected ? "Offline" : !canEdit ? "View only" : board.saving ? "Saving..." : "Saved"}
           </span>
         </div>
 
@@ -502,7 +507,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               <Avatar name={peer.name} />
             </button>
           ))}
-          <details className="relative">
+          <details className={`relative ${canEdit ? "" : "hidden"}`}>
             <summary className={`list-none ${small}`}>Templates</summary>
             <div className={`absolute right-0 z-20 mt-2 w-44 p-1.5 ${panel}`}>
               {(Object.keys(templates) as (keyof typeof templates)[]).map((name) => (
@@ -532,7 +537,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
 
       {/* settings for the selection, or for the drawing tool you picked.
           On phones it is shorter, so the board stays visible. */}
-      {(selected.length > 0 || !["select", "hand", "eraser"].includes(tool)) && (
+      {canEdit && (selected.length > 0 || !["select", "hand", "eraser"].includes(tool)) && (
         <aside className={`absolute left-3 top-32 max-h-[34dvh] w-60 overflow-y-auto p-3 md:top-24 md:max-h-[calc(100dvh-12rem)] ${panel}`}>
           <StylePanel style={selected[0]?.data ?? style} onChange={restyle} />
           {selected.length > 0 && (
@@ -552,7 +557,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
       )}
 
       <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 lg:flex-row lg:items-end lg:justify-between">
-        <div className={`pointer-events-auto flex p-1.5 ${panel}`}>
+        <div className={`pointer-events-auto flex p-1.5 ${panel} ${canEdit ? "" : "invisible"}`}>
           <button onClick={board.undo} disabled={!board.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className={toolButton}>
             <Icon path="M9 7L4 12l5 5 M4 12h10a6 6 0 0 1 6 6" />
           </button>
@@ -560,7 +565,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
             <Icon path="M15 7l5 5-5 5 M20 12H10a6 6 0 0 0-6 6" />
           </button>
         </div>
-        <div className="pointer-events-auto max-w-full">
+        <div className={`pointer-events-auto max-w-full ${canEdit ? "" : "hidden"}`}>
           <Toolbar tool={tool} onTool={(t) => { setTool(t); if (t !== "select") setSelection([]); }} onImage={() => picker.current?.click()} onIcons={() => setShowIcons(!showIcons)} iconsOpen={showIcons} />
         </div>
         <div className={`pointer-events-auto flex items-center gap-1 p-1.5 ${panel}`}>
@@ -571,7 +576,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
         </div>
       </div>
 
-      {showIcons && <IconLibrary onPick={addIcon} onClose={() => setShowIcons(false)} />}
+      {showIcons && canEdit && <IconLibrary onPick={addIcon} onClose={() => setShowIcons(false)} />}
 
       <input
         ref={picker}

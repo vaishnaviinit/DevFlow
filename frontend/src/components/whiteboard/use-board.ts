@@ -10,6 +10,7 @@ export interface BoardInfo {
   id: string;
   workspaceId: string;
   title: string;
+  canEdit: boolean;
 }
 
 export interface Peer {
@@ -47,6 +48,7 @@ export function useBoard(boardId: string) {
   const socketRef = useRef<Socket | null>(null);
   const flushing = useRef(false);
   const ready = useRef(false);
+  const editable = useRef(false); // false: you may only look
 
   const put = useCallback((list: BoardElement[]) => {
     items.current = { ...items.current };
@@ -96,6 +98,9 @@ export function useBoard(boardId: string) {
       try {
         const data = await request<{ board: BoardInfo; elements: BoardElement[] }>(socket, "board:join", { boardId });
         setBoard(data.board);
+        editable.current = data.board.canEdit;
+        // you may only look now, so unsaved changes are dropped
+        if (!data.board.canEdit) pending.current.clear();
         const next: Elements = Object.fromEntries(data.elements.map((e) => [e.id, e]));
         // keep our unsaved changes if they are newer
         for (const mine of pending.current.values()) {
@@ -148,7 +153,13 @@ export function useBoard(boardId: string) {
     };
     // the board may have been deleted, or we were removed
     const onChanged = () => {
-      request(socket, "board:join", { boardId }).catch((err: Error) => setError(err.message));
+      request<{ board: BoardInfo }>(socket, "board:join", { boardId })
+        .then((data) => {
+          // who may draw can change while the board is open
+          if (data.board.canEdit !== editable.current) join();
+          else setBoard(data.board);
+        })
+        .catch((err: Error) => setError(err.message));
     };
 
     socket.on("connect", join);
@@ -186,6 +197,7 @@ export function useBoard(boardId: string) {
 
   const apply = useCallback(
     (changes: { id: string; data: ElementData | null }[]) => {
+      if (!editable.current) return []; // view only
       const list = changes.flatMap(({ id, data }): BoardElement[] => {
         const old = items.current[id];
         if (!old && !data) return [];

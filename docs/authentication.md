@@ -214,14 +214,58 @@ Register and login return two tokens:
 | `refreshToken` | Random string, used only to get new tokens | `REFRESH_TOKEN_DAYS` | Yes, as a SHA-256 hash |
 
 - `POST /api/auth/refresh` with `{ "refreshToken": "..." }` returns a new pair. The token that was sent stops working (rotation). Each refresh also restarts the refresh token's lifetime.
-- `POST /api/auth/logout` with the same body deletes the stored hash. It returns success even if the token is already unknown.
+- `POST /api/auth/logout` with the same body ends that session only. It returns success even if the token is already unknown.
 - Refresh is refused with `401` when the token is unknown, already used, expired, or the account is deactivated.
 
 ### Limits
 
-- **One session per user.** The hash lives in one column on `User`, so logging in on a second device ends the first device's session.
 - **Logout is not instant for the access token.** It keeps working until it expires, which is why it is short-lived.
 - **Reuse of an old token is refused but not reported.** The current session is not revoked when this happens.
+
+---
+
+## Sessions on Several Devices
+
+Each login creates a row in `Session` holding the hash of its refresh token, the
+browser name, and when it was last used. A user can keep up to 20 sessions.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/auth/sessions` | List your devices, marking the current one |
+| `DELETE /api/auth/sessions/:id` | Log out one device |
+| `DELETE /api/auth/sessions` | Log out all other devices |
+
+Changing the password ends all sessions and starts a new one for the current
+browser. Resetting it ends all sessions.
+
+---
+
+## Sign In With Google or GitHub
+
+A button appears only when its client id and secret are set in `backend/.env`.
+
+1. The website asks `GET /api/auth/oauth/:provider/url` for the address and a signed `state`.
+2. The provider sends the browser back with a one-time `code` and the same `state`.
+3. The website checks the `state` matches and calls `POST /api/auth/oauth/:provider`.
+4. The backend exchanges the code, reads a **confirmed** email address, and logs the user in.
+
+The provider account is matched first by its id, then by email. A new email
+creates an account without a password; such a user can set one with "Forgot
+password".
+
+If an account with that email exists but its address was **never confirmed**, it
+may have been created by someone else. Before linking it, the backend removes
+its password, sessions, email links, and GitHub connection.
+
+### Setup
+
+| Provider | Where | Callback address (local) |
+|----------|-------|--------------------------|
+| Google | Google Cloud Console, Credentials, OAuth client ID (Web application) | `http://localhost:3000/oauth/google` |
+| GitHub | The same app used for repository linking | `http://localhost:3000/github/callback` |
+
+If the GitHub integration is a **GitHub App** rather than an OAuth App, give it
+the account permission **Email addresses: read**.
 
 ---
 
@@ -313,10 +357,6 @@ app.use("/api/auth", authLimiter, authRoutes); // /me, /refresh and /logout are 
 ---
 
 ## Future Work
-
-### Multiple sessions
-
-Staying logged in on several devices needs a separate table with one row per session, in place of the single column on `User`.
 
 ### Role-based access control (RBAC) — implemented for workspaces
 

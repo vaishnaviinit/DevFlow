@@ -18,7 +18,13 @@ model User {
   sentNotifications Notification[] @relation("NotificationActor")
   attachments       Attachment[]
   github            GithubConnection?
-  passwordHash String
+  // empty for people who only sign in with Google or GitHub
+  passwordHash String?
+  sessions      Session[]
+  activities    Activity[]
+  // send an email when mentioned or given a task
+  emailNotifications Boolean @default(true)
+  oauthAccounts OAuthAccount[]
   avatar       String?
   bio          String?
   githubUrl    String?
@@ -30,9 +36,6 @@ model User {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
   lastLoginAt  DateTime?
-  // only the hash of the refresh token is saved here, never the real token
-  refreshToken          String?   @unique
-  refreshTokenExpiresAt DateTime?
   memberships  WorkspaceMember[]
   ownedWorkspaces Workspace[]     @relation("WorkspaceOwner")
   createdProjects Project[]       @relation("ProjectCreator")
@@ -94,6 +97,7 @@ model Project {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
   creator     User          @relation("ProjectCreator", fields: [createdBy], references: [id])
   tasks       Task[]
+  activities  Activity[]
   // the linked repository, like "octocat/hello-world"
   githubRepo  String?
 
@@ -114,6 +118,7 @@ model Task {
   description String?
   status      TaskStatus   @default(TODO)
   priority    TaskPriority @default(MEDIUM)
+  position    Int          @default(0) // order inside its column, small is on top
   assigneeId  String? // empty means nobody is working on it yet
   // set when the task was made from a GitHub issue or pull request
   githubUrl    String?
@@ -158,6 +163,8 @@ model Invite {
   maxUses     Int
   useCount    Int           @default(0)
   revokedAt   DateTime? // set when someone cancels the link
+  // set for an emailed invitation: only this address can use it
+  email       String?
   createdAt   DateTime      @default(now())
   workspace   Workspace     @relation(fields: [workspaceId], references: [id])
   creator     User          @relation("InviteCreator", fields: [createdBy], references: [id])
@@ -284,6 +291,8 @@ model Whiteboard {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
+  // members who may look but not draw
+  viewOnlyIds String[]       @default([])
   workspace   Workspace      @relation(fields: [workspaceId], references: [id])
   elements    BoardElement[]
 }
@@ -299,4 +308,50 @@ model BoardElement {
   board   Whiteboard @relation(fields: [boardId], references: [id])
 
   @@id([boardId, id])
+}
+
+// One logged in device. Each has its own refresh token.
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  // only the hash of the refresh token is saved here, never the real token
+  tokenHash  String   @unique
+  userAgent  String? // the browser, so people can recognise their devices
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// A Google or GitHub account that can be used to sign in.
+model OAuthAccount {
+  id         String        @id @default(cuid())
+  userId     String
+  provider   OAuthProvider
+  providerId String // the id at Google or GitHub, it never changes
+  createdAt  DateTime      @default(now())
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+}
+
+enum OAuthProvider {
+  GOOGLE
+  GITHUB
+}
+
+// Who did what in a project.
+model Activity {
+  id        String   @id @default(cuid())
+  projectId String
+  actorId   String
+  text      String // like: moved "Login" to In review
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
 }

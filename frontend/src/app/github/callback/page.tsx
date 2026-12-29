@@ -1,16 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { CenterCard } from "@/components/center-card";
 import { GITHUB_RETURN } from "@/components/github/connect-card";
 import { ErrorNote } from "@/components/ui";
+import { OAuthFinish } from "@/components/oauth/oauth-finish";
 
-// GitHub sends you back here with a one-time code.
+// GitHub sends you back here with a one-time code, after "log in with GitHub"
+// and after "connect GitHub". The state says which of the two it was.
 export default function GithubCallbackPage() {
+  return (
+    <Suspense>
+      <Callback />
+    </Suspense>
+  );
+}
+
+function Callback() {
+  const query = useSearchParams();
+  if (query.get("state")?.startsWith("login.")) return <OAuthFinish provider="github" />;
+  return <ConnectAccount />;
+}
+
+function ConnectAccount() {
   const router = useRouter();
   const session = useSession();
   const [error, setError] = useState("");

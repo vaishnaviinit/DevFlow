@@ -1,4 +1,5 @@
 import { Response } from "express";
+import * as inviteService from "../invite/invite.service";
 import * as workspaceService from "./workspace.service";
 import { asyncHandler } from "../../utils/async-handler";
 import { sendSuccess } from "../../utils/response";
@@ -64,6 +65,18 @@ export const remove = asyncHandler(
 
 export const invite = asyncHandler(
   async (req: WorkspaceRequest, res: Response) => {
+    // nobody has this email yet? then send them an invitation instead
+    const { email, role } = req.body;
+    if (email && !(await workspaceService.hasAccount(email))) {
+      const invitation = await inviteService.sendEmailInvite(
+        req.workspace!.id,
+        req.user!.id,
+        req.membership!.role,
+        email,
+        role
+      );
+      return sendSuccess(res, { invitation }, 202);
+    }
     const member = await workspaceService.inviteMember(
       req.workspace!.id,
       req.body

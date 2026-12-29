@@ -14,6 +14,7 @@ export interface User {
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   emailVerifiedAt?: string | null; // null means not confirmed yet
+  emailNotifications?: boolean;
 }
 
 export interface Workspace {
@@ -64,6 +65,7 @@ export interface AppNotification {
 export interface Invite {
   id: string;
   role: Role;
+  email: string | null; // set when it was sent to one person
   maxUses: number;
   useCount: number;
   expiresAt: string;

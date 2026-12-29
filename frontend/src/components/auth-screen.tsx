@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, signIn } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { joinPath, PENDING_INVITE } from "@/lib/invite";
+import { SocialLogin } from "./oauth/social-login";
 import { Button, ErrorNote, Field, Logo } from "./ui";
 
 // Login and register look almost the same, so they share this one screen.
@@ -51,6 +52,8 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
           <p className="mt-2 text-muted">
             {isRegister ? "Set up a workspace for your team in a minute." : "Log in to see what your team is working on."}
           </p>
+
+          <SocialLogin />
 
           <form onSubmit={submit} className="mt-8 space-y-4">
             {isRegister && (

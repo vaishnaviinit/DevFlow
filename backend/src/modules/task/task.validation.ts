@@ -41,5 +41,10 @@ export const updateTaskSchema = z
     message: "Provide at least one field to update",
   });
 
+export const moveTaskSchema = z.object({
+  status: taskStatusSchema,
+  beforeId: z.string().min(1).nullable().default(null), // null = bottom
+});
+
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

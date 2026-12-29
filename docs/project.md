@@ -45,6 +45,14 @@ Request/response shapes are in [api.md](api.md#projects--apiprojects).
 
 ---
 
+## Activity
+
+`GET /api/projects/:id/activity` returns the last 50 entries to any workspace
+member: project created or changed, and tasks created, moved to another column,
+assigned, edited, or deleted. History starts from when this feature was added.
+
+---
+
 ## Architecture
 
 Standard layering (`routes -> middleware -> controller -> service -> Prisma`). The one thing specific to projects is **how the workspace is resolved for authorization**, because projects are a nested resource and the workspace is not always in the path.

@@ -6,6 +6,7 @@ import { Unauthorized } from "./app-error";
 export interface JwtPayload {
   sub: string; // user id (standard "subject" claim)
   email: string;
+  sid?: string; // which login session this token belongs to
 }
 
 export const signAccessToken = (payload: JwtPayload): string => {
@@ -22,7 +23,11 @@ export const verifyAccessToken = (token: string): JwtPayload => {
     if (typeof decoded === "string" || !decoded.sub) {
       throw new Error("Malformed token");
     }
-    return { sub: String(decoded.sub), email: String(decoded.email) };
+    return {
+      sub: String(decoded.sub),
+      email: String(decoded.email),
+      sid: decoded.sid ? String(decoded.sid) : undefined,
+    };
   } catch {
     throw Unauthorized("Invalid or expired token");
   }

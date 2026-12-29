@@ -4,6 +4,10 @@ export const boardTitleSchema = z.object({
   title: z.string().trim().min(1, "Give the board a name").max(80),
 });
 
+export const boardAccessSchema = z.object({
+  viewOnlyIds: z.array(z.string().min(1).max(40)).max(500),
+});
+
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
 const number = z.number().finite().min(-1_000_000).max(1_000_000);
 // only real colour codes, so nothing strange ends up in the page

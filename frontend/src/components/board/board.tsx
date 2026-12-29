@@ -11,6 +11,7 @@ import { Avatar, Button, ErrorNote } from "../ui";
 import { TaskDialog } from "./task-dialog";
 import { ProjectSettings } from "./project-settings";
 import { FilterBar, matches, noFilters } from "./filters";
+import { ActivityDialog } from "./activity-dialog";
 
 // The task board of one project: four columns, and cards you can drag.
 
@@ -39,6 +40,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Open>(null);
   const [editing, setEditing] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
   const [overColumn, setOverColumn] = useState<TaskStatus | null>(null);
 
   const [filters, setFilters] = useState(noFilters);
@@ -68,23 +70,32 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
   const setTasks = (change: (tasks: Task[]) => Task[]) =>
     setData((old) => old && { ...old, tasks: change(old.tasks) });
 
-  const setStatus = (taskId: string, status: TaskStatus) =>
-    setTasks((tasks) => tasks.map((t) => (t.id === taskId ? { ...t, status } : t)));
-
   // Move the card on screen first so it feels quick,
-  // and put it back if the server says no.
-  const move = async (taskId: string, status: TaskStatus) => {
-    const before = data?.tasks.find((t) => t.id === taskId);
-    if (!before || before.status === status) return;
+  // and load the board again if the server says no.
+  const move = async (taskId: string, status: TaskStatus, beforeId: string | null = null) => {
+    const task = data?.tasks.find((t) => t.id === taskId);
+    if (!task || beforeId === taskId) return;
     setError("");
-    setStatus(taskId, status);
+    setTasks((tasks) => {
+      const rest = tasks.filter((t) => t.id !== taskId);
+      const at = beforeId ? rest.findIndex((t) => t.id === beforeId) : -1;
+      rest.splice(at < 0 ? rest.length : at, 0, { ...task, status });
+      return rest;
+    });
     try {
-      await api(`/tasks/${taskId}`, { method: "PATCH", body: { status } });
+      await api(`/tasks/${taskId}/move`, { method: "POST", body: { status, beforeId } });
     } catch (err) {
-      setStatus(taskId, before.status);
       setError(`Could not move the task: ${(err as ApiError).message}`);
+      load();
     }
   };
+
+  // the first card whose middle is below the mouse: we drop above it
+  const cardBelow = (column: HTMLElement, y: number) =>
+    [...column.querySelectorAll<HTMLElement>("[data-task]")].find((card) => {
+      const box = card.getBoundingClientRect();
+      return y < box.top + box.height / 2;
+    })?.dataset.task ?? null;
 
   const nameOf = (userId: string | null) => data?.members.find((m) => m.user.id === userId)?.user.name;
 
@@ -105,7 +116,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                   {data.project.title}
                 </h1>
                 <p className="mt-1 text-muted">
-                  {data.tasks.filter((t) => t.status === "DONE").length} of {data.tasks.length} tasks done. Drag a card to move it.
+                  {data.tasks.filter((t) => t.status === "DONE").length} of {data.tasks.length} tasks done. Drag a card to move or reorder it.
                 </p>
               </div>
               <div className="flex gap-2">
@@ -115,6 +126,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                 <Link href={`/dashboard/projects/${projectId}/github`} className="rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold hover:border-forest/50">
                   GitHub
                 </Link>
+                <Button variant="soft" onClick={() => setShowActivity(true)}>Activity</Button>
                 <Button onClick={() => setOpen({ status: "TODO" })}>Add task</Button>
               </div>
             </header>
@@ -142,7 +154,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                     onDrop={(e) => {
                       e.preventDefault();
                       setOverColumn(null);
-                      move(e.dataTransfer.getData("text/plain"), column.key);
+                      move(e.dataTransfer.getData("text/plain"), column.key, cardBelow(e.currentTarget, e.clientY));
                     }}
                     className={`min-h-48 rounded-2xl border p-3 transition ${overColumn === column.key ? "border-forest bg-forest/10" : "border-line bg-line/40"}`}
                   >
@@ -159,7 +171,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                           task={task}
                           assignee={nameOf(task.assigneeId)}
                           onOpen={() => setOpen({ task, status: task.status })}
-                          onMove={(status) => move(task.id, status)}
+                          onMove={(status) => status !== task.status && move(task.id, status)}
                           onDragEnd={() => setOverColumn(null)}
                         />
                       ))}
@@ -175,6 +187,8 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                 );
               })}
             </div>
+
+            {showActivity && <ActivityDialog projectId={projectId} onClose={() => setShowActivity(false)} />}
 
             {editing && (
               <ProjectSettings
@@ -233,6 +247,7 @@ function Card({
 
   return (
     <li
+      data-task={task.id}
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/plain", task.id)}
       onDragEnd={onDragEnd}

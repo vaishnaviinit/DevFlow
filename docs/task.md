@@ -93,6 +93,15 @@ Errors: `400` invalid input or assignee outside the workspace, `401` no token, `
 
 ---
 
+## Card Order
+
+Each task has a `position` inside its column; the list comes back in that order.
+A new task, or one moved to another column by editing it, goes to the top.
+`POST /api/tasks/:id/move` with `{ "status": "...", "beforeId": "..." }` places a
+card above another one, or at the bottom when `beforeId` is null.
+
+---
+
 ## Design Decisions
 
 | Decision | Choice | Rationale |
@@ -107,7 +116,6 @@ Errors: `400` invalid input or assignee outside the workspace, `401` no token, `
 ## Current Limits
 
 - The list has no paging or filtering. The board groups tasks by `status` on the client.
-- Manual ordering of cards inside a column is not stored.
 
 ---
 

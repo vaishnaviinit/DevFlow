@@ -42,6 +42,7 @@ export const updateProfileSchema = z.object({
   avatar: optionalLink,
   githubUrl: optionalLink,
   linkedinUrl: optionalLink,
+  emailNotifications: z.boolean().optional(),
 });
 
 export const changePasswordSchema = z.object({
@@ -65,6 +66,11 @@ export const verifyEmailSchema = z.object({
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const oauthSchema = z.object({
+  code: z.string().min(1).max(1000),
+  state: z.string().min(1).max(300),
+});
 
 // Inferred types are the single source of truth for the service layer.
 export type RegisterInput = z.infer<typeof registerSchema>;

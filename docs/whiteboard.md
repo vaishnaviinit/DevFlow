@@ -19,7 +19,7 @@
 - Export as PNG or SVG.
 - Live cursors, names, selection outlines, and drawing previews.
 
-Not built: comments, voting, timers, grouping, rotation, a minimap, and view-only access.
+Not built: comments, voting, timers, grouping, rotation, and a minimap.
 
 ---
 
@@ -33,7 +33,18 @@ To add an icon, add one line to `icons.ts`. Never rename an existing id, because
 
 ## Who Can Do What
 
-Every workspace member can view, create, rename, and draw on boards. Deleting a board is limited to its creator, admins, and the owner.
+Every workspace member can view and create boards, and can rename and draw on them unless set to view only (below). Deleting a board and changing its access are limited to its creator, admins, and the owner.
+
+---
+
+## View-Only Access
+
+The board's creator, an admin, or the owner can choose **Access** on the board
+list and tick members who may only look. They can move around, zoom, and export,
+but cannot draw or rename. The server enforces this for both HTTP and socket
+requests. Owners, admins, and the creator can always draw.
+
+`PUT /api/workspaces/:id/boards/:boardId/access` with `{ "viewOnlyIds": [] }`.
 
 ---
 

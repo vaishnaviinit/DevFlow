@@ -124,13 +124,12 @@ export const deleteWorkspace = async (workspaceId: string) => {
 /* ------------------------------------------------------------------ */
 
 /**
- * Add an existing registered user to the workspace. Gated by
- * authorize("OWNER","ADMIN").
- *
- * "Invite" here means adding a user who already has an account (no email is
- * sent). Inviting people who have not signed up (via link/email) is a separate,
- * future flow and would use a dedicated invitation model.
+ * Add someone who already has an account. For an email with no account the
+ * controller sends an email invitation instead (see invite.service).
  */
+export const hasAccount = async (email: string) =>
+  Boolean(await prisma.user.findUnique({ where: { email }, select: { id: true } }));
+
 export const inviteMember = async (
   workspaceId: string,
   input: InviteMemberInput

@@ -1,6 +1,8 @@
 import { Prisma, WorkspaceRole } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { Conflict, Forbidden, NotFound } from "../../utils/app-error";
+import { AppError, Conflict, Forbidden, NotFound } from "../../utils/app-error";
+import { env } from "../../config/env";
+import { sendMail } from "../../utils/mailer";
 import { createCode, hashCode } from "./invite.code";
 import type { CreateInviteInput } from "./invite.validation";
 
@@ -10,6 +12,7 @@ const DAYS_VALID = 7;
 const inviteSelect = {
   id: true,
   role: true,
+  email: true,
   maxUses: true,
   useCount: true,
   expiresAt: true,
@@ -46,6 +49,64 @@ export const createInvite = async (
 
   // this is the only time the real code can be seen
   return { invite, code };
+};
+
+// An invitation sent to one email address, for someone without an account.
+export const sendEmailInvite = async (
+  workspaceId: string,
+  createdBy: string,
+  myRole: WorkspaceRole,
+  email: string,
+  role: "ADMIN" | "MEMBER"
+) => {
+  if (role === "ADMIN" && myRole !== "OWNER") {
+    throw Forbidden("Only the owner can invite an admin");
+  }
+  const [workspace, inviter] = await Promise.all([
+    prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } }),
+    prisma.user.findUniqueOrThrow({ where: { id: createdBy } }),
+  ]);
+
+  // inviting again replaces the earlier invitation
+  await prisma.invite.updateMany({
+    where: { workspaceId, email, revokedAt: null, useCount: 0 },
+    data: { revokedAt: new Date() },
+  });
+
+  const code = createCode();
+  const invite = await prisma.invite.create({
+    data: {
+      workspaceId,
+      createdBy,
+      email,
+      role,
+      maxUses: 1,
+      codeHash: hashCode(code),
+      expiresAt: new Date(Date.now() + DAYS_VALID * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  try {
+    await sendMail(
+      email,
+      `${inviter.name} invited you to ${workspace.name} on DevFlow`,
+      `Hi,\n\n${inviter.name} invited you to join the workspace "${workspace.name}" on DevFlow.\n\nOpen this link, then log in or create an account with this email address (${email}):\n${env.APP_URL}/join/${code}\n\nThe link works for ${DAYS_VALID} days. If you did not expect this, ignore this email.`
+    );
+  } catch (error) {
+    console.error("Could not send invitation email:", (error as Error).message);
+    await prisma.invite.update({ where: { id: invite.id }, data: { revokedAt: new Date() } });
+    throw new AppError("The invitation email could not be sent, please try again", 502);
+  }
+  return { email };
+};
+
+// An emailed invitation works only for the address it was sent to.
+const checkRecipient = async (invite: { email: string | null }, userId: string) => {
+  if (!invite.email) return;
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (user.email.toLowerCase() !== invite.email) {
+    throw Forbidden("This invitation was sent to a different email address");
+  }
 };
 
 // links that can still be used
@@ -110,6 +171,7 @@ const isMember = async (workspaceId: string, userId: string) =>
 // shown on the "Join this workspace?" screen
 export const previewInvite = async (code: string, userId: string) => {
   const invite = await findUsableInvite(code);
+  await checkRecipient(invite, userId);
   const alreadyMember = await isMember(invite.workspaceId, userId);
   if (!alreadyMember && invite.useCount >= invite.maxUses) {
     throw invalidLink();
@@ -129,6 +191,8 @@ export const acceptInvite = async (code: string, userId: string) => {
   if (await isMember(invite.workspaceId, userId)) {
     return { workspace, alreadyMember: true };
   }
+
+  await checkRecipient(invite, userId);
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -156,6 +220,14 @@ export const acceptInvite = async (code: string, userId: string) => {
       throw Conflict("You are already a member of this workspace");
     }
     throw error;
+  }
+
+  // the code only went to their inbox, so this also confirms the address
+  if (invite.email) {
+    await prisma.user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: new Date() },
+    });
   }
 
   return { workspace, alreadyMember: false };

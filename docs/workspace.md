@@ -195,7 +195,7 @@ See `backend/postman/devflow-workspace.postman_collection.json` for example requ
 
 - `req.workspace` and `req.membership` are typed via `WorkspaceRequest` (from the authorize middleware) and are guaranteed present on `:id` routes.
 - `loadMembership` is exported from the service specifically so the middleware can reuse it — this is the one implementation of "resolve workspace + caller role".
-- Inviting not-yet-registered users is future work (see [roadmap.md](roadmap.md)).
+- "Add by email" (`POST /api/workspaces/:id/invite`) adds an existing account directly (`201`). If no account has that email, an invitation is emailed instead (`202`). It works once, for seven days, and only for that address. Only the owner can invite an admin this way. Sending is limited to 40 requests per hour per person.
 
 ---
 

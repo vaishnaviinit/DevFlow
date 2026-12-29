@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware";
 import { validate } from "../../middleware/validate.middleware";
 import { authorizeProjectScope, authorizeTask } from "./task.middleware";
-import { createTaskSchema, updateTaskSchema } from "./task.validation";
+import { createTaskSchema, updateTaskSchema, moveTaskSchema } from "./task.validation";
 import * as task from "./task.controller";
 
 const router = Router();
@@ -18,6 +18,7 @@ router.post("/", validate(createTaskSchema), authorizeProjectScope(), task.creat
 router.get("/", authorizeProjectScope(), task.list);
 
 router.get("/:id", authorizeTask(), task.getById);
+router.post("/:id/move", authorizeTask(), validate(moveTaskSchema), task.move);
 router.patch("/:id", authorizeTask(), validate(updateTaskSchema), task.update);
 router.delete("/:id", authorizeTask("OWNER", "ADMIN"), task.remove);
 

@@ -1,5 +1,6 @@
 import { Response } from "express";
 import * as projectService from "./project.service";
+import { getActivity, logActivity } from "../activity/activity.service";
 import { asyncHandler } from "../../utils/async-handler";
 import { sendSuccess } from "../../utils/response";
 import { ProjectRequest } from "./project.middleware";
@@ -17,6 +18,7 @@ export const create = asyncHandler(
       req.user!.id,
       req.body
     );
+    await logActivity(project.id, req.user!.id, "created the project");
     sendSuccess(res, { project }, 201);
   }
 );
@@ -39,6 +41,7 @@ export const update = asyncHandler(
       req.project!.id,
       req.body
     );
+    await logActivity(project.id, req.user!.id, "changed the project settings");
     sendSuccess(res, { project });
   }
 );
@@ -49,3 +52,7 @@ export const remove = asyncHandler(
     sendSuccess(res, result);
   }
 );
+
+export const activity = asyncHandler(async (req: ProjectRequest, res: Response) => {
+  sendSuccess(res, { activity: await getActivity(req.project!.id) });
+});

@@ -54,4 +54,7 @@ not found in the bucket is still looked up on disk.
 Use cloud storage in production, because many hosting platforms erase local
 files on restart. Back up file storage together with the database.
 
-Not built: virus scanning, a per-workspace storage limit, and cleanup of files that were uploaded but never sent.
+A file that was uploaded but never sent or placed on a board is deleted after 24
+hours. The backend checks when it starts and then every hour.
+
+Not built: virus scanning and a per-workspace storage limit.

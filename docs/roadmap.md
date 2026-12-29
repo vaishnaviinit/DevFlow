@@ -32,6 +32,8 @@ Done and working today.
 - [x] Collaborative whiteboard with live editing
 - [x] GitHub integration: repository linking, pull requests, issues, commits, and tasks from them
 - [x] AI assistant with document search ([ai-assistant.md](ai-assistant.md))
+- [x] Sign in with Google or GitHub, sessions on several devices, and email invitations
+- [x] Card ordering, project activity, view-only whiteboards, notification emails, and cleanup of unsent files
 - [x] Edit, delete, leave, and ownership transfer screens
 - [x] Profile page, password change, email verification, and password reset
 - [x] PostgreSQL and Prisma set up with migrations
@@ -65,9 +67,9 @@ Bigger features that build on the core.
 
 - [ ] Direct messages
 - [ ] Redis for caching, shared rate limiting, and socket scaling
-- [ ] Whiteboard comments, grouping, and view-only access
-- [ ] GitHub webhooks and sign-in with GitHub
-- [ ] Email and push notifications
+- [ ] Whiteboard comments and grouping
+- [ ] GitHub webhooks
+- [ ] Push notifications
 - [ ] Background workers for email, GitHub sync, and notifications
 
 ---

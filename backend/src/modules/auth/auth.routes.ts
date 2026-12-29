@@ -12,6 +12,12 @@ import {
   verify,
   forgotPassword,
   reset,
+  listSessions,
+  endSession,
+  endOtherSessions,
+  providers,
+  oauthUrl,
+  oauthLogin,
 } from "./auth.controller";
 import { validate } from "../../middleware/validate.middleware";
 import {
@@ -23,6 +29,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  oauthSchema,
 } from "./auth.validation";
 
 const router = Router();
@@ -44,6 +51,16 @@ router.post("/logout", validate(refreshTokenSchema), logout);
 router.get("/me", authenticate, me);
 router.patch("/me", authenticate, validate(updateProfileSchema), updateMe);
 router.post("/change-password", authenticate, validate(changePasswordSchema), password);
+
+// devices you are logged in on
+router.get("/sessions", authenticate, listSessions);
+router.delete("/sessions", authenticate, endOtherSessions);
+router.delete("/sessions/:sessionId", authenticate, endSession);
+
+// sign in with Google or GitHub
+router.get("/oauth/providers", providers);
+router.get("/oauth/:provider/url", oauthUrl);
+router.post("/oauth/:provider", validate(oauthSchema), oauthLogin);
 
 // email links
 router.post("/send-verification", authenticate, sendVerification);

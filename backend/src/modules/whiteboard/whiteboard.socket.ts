@@ -1,7 +1,7 @@
 import type { Server, Socket } from "socket.io";
 import { z, ZodError } from "zod";
 import { prisma } from "../../config/prisma";
-import { AppError } from "../../utils/app-error";
+import { AppError, Forbidden } from "../../utils/app-error";
 import * as boardService from "./whiteboard.service";
 import {
   joinSchema,
@@ -65,7 +65,7 @@ export const registerBoardHandlers = (io: Server, socket: Socket) => {
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } });
     socket.data.name = user.name;
-    socket.data.board = { id: boardId, workspaceId: board.workspaceId };
+    socket.data.board = { id: boardId, workspaceId: board.workspaceId, canEdit: board.canEdit };
     await socket.join(boardRoom(boardId));
     await announceUsers(io, boardId);
     return { board, elements: await boardService.getElements(boardId) };
@@ -75,6 +75,7 @@ export const registerBoardHandlers = (io: Server, socket: Socket) => {
 
   on("board:ops", opsSchema, async ({ boardId, elements }) => {
     const board = await boardService.openBoard(boardId, userId);
+    if (!board.canEdit) throw Forbidden("You can only view this board");
     const result = await boardService.saveElements(board.workspaceId, boardId, userId, elements);
     if (result.accepted.length > 0) {
       others(boardId).emit("board:ops", { boardId, elements: result.accepted });
@@ -84,7 +85,7 @@ export const registerBoardHandlers = (io: Server, socket: Socket) => {
 
   // not saved: the shape while someone is still dragging it
   on("board:preview", previewSchema, ({ boardId, elements }) => {
-    if (joined(boardId)) others(boardId).volatile.emit("board:preview", { boardId, socketId: socket.id, elements });
+    if (joined(boardId) && socket.data.board?.canEdit) others(boardId).volatile.emit("board:preview", { boardId, socketId: socket.id, elements });
   });
 
   on("board:cursor", cursorSchema, ({ boardId, x, y }) => {

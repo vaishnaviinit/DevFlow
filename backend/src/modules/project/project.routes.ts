@@ -27,6 +27,7 @@ router.get("/", authorizeWorkspaceScope(), project.list);
 
 // Item routes: workspace derived from the project.
 router.get("/:id", authorizeProject(), project.getById);
+router.get("/:id/activity", authorizeProject(), project.activity);
 router.patch(
   "/:id",
   authorizeProject("OWNER", "ADMIN"),

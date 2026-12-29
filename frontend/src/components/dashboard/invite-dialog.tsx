@@ -6,7 +6,8 @@ import { joinPath } from "@/lib/invite";
 import type { Invite, Role } from "@/lib/types";
 import { Button, ErrorNote, Field, Modal } from "../ui";
 
-// The "Invite people" popup: make a link or code, or add someone by email.
+// The "Invite people" popup: make a link or code, or add someone by username or
+// email. An email without an account gets an invitation.
 
 const selectStyle = "mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-normal";
 
@@ -30,6 +31,7 @@ export function InviteDialog({
   const [code, setCode] = useState(""); // the link we just made
   const [copied, setCopied] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(""); // where we sent an invitation
   const [error, setError] = useState("");
   const base = `/workspaces/${workspaceId}/invites`;
 
@@ -67,14 +69,20 @@ export function InviteDialog({
 
   const addByEmail = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    setSent("");
     run(async () => {
-      await api(`/workspaces/${workspaceId}/invite`, {
+      const result = await api<{ invitation?: { email: string } }>(`/workspaces/${workspaceId}/invite`, {
         method: "POST",
         // something with "@" in the middle is an email, otherwise a username
         body: { ...whoIs(String(form.get("who"))), role: "MEMBER" },
       });
-      onInvited();
+      if (!result.invitation) return onInvited();
+      // no account yet: stay open and say what happened
+      setSent(result.invitation.email);
+      element.reset();
+      setInvites((await api<{ invites: Invite[] }>(base)).invites);
     });
   };
 
@@ -145,7 +153,7 @@ export function InviteDialog({
               <li key={invite.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                 <span className="text-muted">
                   <span className="font-semibold capitalize text-ink">{invite.role.toLowerCase()}</span>
-                  {" link by "}{invite.creator.name}, used {invite.useCount} of {invite.maxUses}, ends{" "}
+                  {invite.email ? ` invitation for ${invite.email}, by ` : " link by "}{invite.creator.name}, used {invite.useCount} of {invite.maxUses}, ends{" "}
                   {new Date(invite.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                 </span>
                 <button onClick={() => cancel(invite.id)} disabled={busy} className="cursor-pointer font-semibold text-clay hover:underline">
@@ -164,6 +172,8 @@ export function InviteDialog({
           </div>
           <Button type="submit" variant="soft" disabled={busy}>Add</Button>
         </div>
+        <p className="mt-2 text-xs text-muted">No account with that email? We send them an invitation.</p>
+        {sent && <p role="status" className="mt-1 text-sm font-semibold text-forest">Invitation sent to {sent}</p>}
       </form>
     </Modal>
   );

@@ -6,6 +6,7 @@ import { Unauthorized } from "../utils/app-error";
 export interface AuthUser {
   id: string;
   email: string;
+  sessionId?: string;
 }
 
 export interface AuthRequest extends Request {
@@ -34,6 +35,6 @@ export const authenticate = (
   }
 
   const payload = verifyAccessToken(token);
-  req.user = { id: payload.sub, email: payload.email };
+  req.user = { id: payload.sub, email: payload.email, sessionId: payload.sid };
   next();
 };

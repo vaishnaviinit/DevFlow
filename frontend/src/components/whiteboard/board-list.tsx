@@ -7,6 +7,7 @@ import { useLiveUpdates } from "@/lib/realtime";
 import type { Role } from "@/lib/types";
 import { AppNav } from "../app-nav";
 import { Button, ErrorNote, Field, Modal } from "../ui";
+import { AccessDialog } from "./access-dialog";
 
 // All whiteboards of one workspace.
 
@@ -14,6 +15,7 @@ interface Board {
   id: string;
   title: string;
   createdBy: string;
+  viewOnlyIds: string[];
   updatedAt: string;
 }
 
@@ -24,6 +26,11 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
   // the popup: a new board, renaming one, or closed
   const [editing, setEditing] = useState<Board | "new" | null>(null);
   const [confirmId, setConfirmId] = useState("");
+  const [sharing, setSharing] = useState<Board | null>(null);
+
+  // the same rules as the server
+  const manages = (board: Board) => workspace?.role !== "MEMBER" || board.createdBy === userId;
+  const viewOnly = (board: Board) => !manages(board) && board.viewOnlyIds.includes(userId);
   const base = `/workspaces/${workspaceId}/boards`;
 
   const load = () => {
@@ -98,10 +105,16 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
                 </Link>
                 <p className="mt-1 text-xs text-muted">
                   Changed {new Date(board.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  {viewOnly(board) && " · View only"}
                 </p>
                 <div className="mt-3 flex gap-4 text-xs font-semibold">
-                  <button onClick={() => setEditing(board)} className="cursor-pointer text-forest hover:underline">Rename</button>
-                  {(workspace?.role !== "MEMBER" || board.createdBy === userId) && (
+                  {!viewOnly(board) && (
+                    <button onClick={() => setEditing(board)} className="cursor-pointer text-forest hover:underline">Rename</button>
+                  )}
+                  {manages(board) && (
+                    <button onClick={() => setSharing(board)} className="cursor-pointer text-forest hover:underline">Access</button>
+                  )}
+                  {manages(board) && (
                     <button
                       onClick={() => (confirmId === board.id ? run(() => api(`${base}/${board.id}`, { method: "DELETE" })) : setConfirmId(board.id))}
                       className="cursor-pointer text-clay hover:underline"
@@ -114,6 +127,18 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
             </li>
           ))}
         </ul>
+
+        {sharing && (
+          <AccessDialog
+            workspaceId={workspaceId}
+            board={sharing}
+            onClose={() => setSharing(null)}
+            onSaved={() => {
+              setSharing(null);
+              load();
+            }}
+          />
+        )}
 
         {editing && (
           <Modal title={editing === "new" ? "New board" : "Rename board"} onClose={() => setEditing(null)}>

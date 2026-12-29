@@ -36,6 +36,20 @@ The server sends the socket event `notifications:changed` when the counts may ha
 
 ---
 
+## Email
+
+A mention or a newly assigned task also sends an email, when:
+
+- the person has confirmed their email address,
+- they have not turned emails off on their profile page, and
+- no email of the same kind, for the same workspace, was sent to them in the last ten minutes.
+
+The ten-minute limit is kept in memory, so it resets when the backend restarts.
+Email needs `SMTP_URL`; without it, messages are printed in the terminal during
+development.
+
+---
+
 ## Not Built
 
-Email, browser, or phone push notifications, and notification settings.
+Browser or phone push notifications.

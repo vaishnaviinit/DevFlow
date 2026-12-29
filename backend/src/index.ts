@@ -19,6 +19,7 @@ import {
 } from "./modules/invite/invite.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import { startRealtime } from "./realtime/socket";
+import { startFileCleanup } from "./modules/file/file.cleanup";
 import { broadcastChanges } from "./realtime/broadcast.middleware";
 
 const app = express();
@@ -46,7 +47,9 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many requests, try again later" },
   // These need a valid token and run often (every page load), so counting
   // them would lock out normal users.
-  skip: (req) => ["/me", "/refresh", "/logout"].includes(req.path),
+  skip: (req) =>
+    ["/me", "/refresh", "/logout", "/oauth/providers"].includes(req.path) ||
+    req.path.startsWith("/sessions"),
 });
 
 app.get("/health", (_req, res) => {
@@ -80,3 +83,6 @@ const server = app.listen(env.PORT, () => {
 
 // Socket.IO shares the same port as the API
 startRealtime(server);
+
+// deletes files that were uploaded but never sent
+startFileCleanup();

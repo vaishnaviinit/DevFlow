@@ -11,6 +11,7 @@ const boardSelect = {
   workspaceId: true,
   title: true,
   createdBy: true,
+  viewOnlyIds: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.WhiteboardSelect;
@@ -35,8 +36,51 @@ const findInWorkspace = async (workspaceId: string, boardId: string) => {
   return board;
 };
 
-export const renameBoard = async (workspaceId: string, boardId: string, title: string) => {
-  await findInWorkspace(workspaceId, boardId);
+// The maker, the owner and admins decide who may draw, and can always draw.
+export const managesBoard = (board: { createdBy: string }, userId: string, role: WorkspaceRole) =>
+  role !== "MEMBER" || board.createdBy === userId;
+
+export const canEdit = (
+  board: { createdBy: string; viewOnlyIds: string[] },
+  userId: string,
+  role: WorkspaceRole
+) => managesBoard(board, userId, role) || !board.viewOnlyIds.includes(userId);
+
+const ensureCanEdit = (...args: Parameters<typeof canEdit>) => {
+  if (!canEdit(...args)) throw Forbidden("You can only view this board");
+};
+
+export const setViewOnly = async (
+  workspaceId: string,
+  boardId: string,
+  userId: string,
+  role: WorkspaceRole,
+  viewOnlyIds: string[]
+) => {
+  const board = await findInWorkspace(workspaceId, boardId);
+  if (!managesBoard(board, userId, role)) {
+    throw Forbidden("Only the creator, an admin or the owner can change who may draw");
+  }
+  // keep only real members who can be limited
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId, userId: { in: viewOnlyIds }, role: "MEMBER" },
+    select: { userId: true },
+  });
+  return prisma.whiteboard.update({
+    where: { id: boardId },
+    data: { viewOnlyIds: members.map((m) => m.userId).filter((id) => id !== board.createdBy) },
+    select: boardSelect,
+  });
+};
+
+export const renameBoard = async (
+  workspaceId: string,
+  boardId: string,
+  title: string,
+  userId: string,
+  role: WorkspaceRole
+) => {
+  ensureCanEdit(await findInWorkspace(workspaceId, boardId), userId, role);
   return prisma.whiteboard.update({ where: { id: boardId }, data: { title }, select: boardSelect });
 };
 
@@ -62,8 +106,8 @@ export const openBoard = async (boardId: string, userId: string) => {
     select: boardSelect,
   });
   if (!board) throw NotFound("Board not found");
-  await loadMembership(board.workspaceId, userId);
-  return board;
+  const { membership } = await loadMembership(board.workspaceId, userId);
+  return { ...board, canEdit: canEdit(board, userId, membership.role) };
 };
 
 export const getElements = (boardId: string) =>

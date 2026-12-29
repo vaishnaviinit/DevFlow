@@ -1,6 +1,7 @@
 import { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { sendToUser } from "../../realtime/emit";
+import { emailNotification } from "./notification.email";
 
 const PREVIEW_LENGTH = 140;
 
@@ -36,6 +37,11 @@ const create = async (userIds: string[], data: NewNotification) => {
     })),
   });
   receivers.forEach(changed);
+
+  // not awaited: a slow mail server must not slow down chat or tasks
+  emailNotification(receivers, data).catch((error) =>
+    console.error("Could not send notification email:", error)
+  );
 };
 
 // finds the @usernames in a chat message and tells those members

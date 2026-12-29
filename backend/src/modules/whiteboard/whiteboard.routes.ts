@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware";
 import { authorize } from "../../middleware/authorize.middleware";
 import { validate } from "../../middleware/validate.middleware";
-import { boardTitleSchema } from "./whiteboard.validation";
+import { boardAccessSchema, boardTitleSchema } from "./whiteboard.validation";
 import * as board from "./whiteboard.controller";
 
 // Mounted at /api/workspaces/:id/boards
@@ -13,6 +13,7 @@ router.use(authenticate, authorize());
 router.get("/", board.list);
 router.post("/", validate(boardTitleSchema), board.create);
 router.patch("/:boardId", validate(boardTitleSchema), board.rename);
+router.put("/:boardId/access", validate(boardAccessSchema), board.access);
 router.delete("/:boardId", board.remove);
 
 export default router;

@@ -1,5 +1,6 @@
 import { Response } from "express";
 import * as github from "./github.service";
+import { logActivity } from "../activity/activity.service";
 import { kindSchema } from "./github.validation";
 import { asyncHandler } from "../../utils/async-handler";
 import { NotFound } from "../../utils/app-error";
@@ -49,5 +50,6 @@ export const data = asyncHandler(async (req: ProjectRequest, res: Response) => {
 
 export const importTask = asyncHandler(async (req: ProjectRequest, res: Response) => {
   const task = await github.importTask(req.user!.id, req.workspace!.id, req.project!, req.body.number);
+  await logActivity(task.projectId, req.user!.id, `created "${task.title}" from GitHub #${req.body.number}`);
   sendSuccess(res, { task }, 201);
 });

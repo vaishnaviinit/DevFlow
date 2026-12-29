@@ -81,11 +81,10 @@ export const resetPassword = async ({ token, password }: ResetPasswordInput) => 
     where: { id: userId },
     data: {
       passwordHash: await bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS),
-      // log out every device, in case someone else knew the old password
-      refreshToken: null,
-      refreshTokenExpiresAt: null,
       // they opened our email, so the address is theirs
       emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
     },
   });
+  // log out every device, in case someone else knew the old password
+  await prisma.session.deleteMany({ where: { userId } });
 };

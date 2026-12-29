@@ -16,7 +16,13 @@ export const create = asyncHandler(async (req: WorkspaceRequest, res: Response) 
 });
 
 export const rename = asyncHandler(async (req: WorkspaceRequest, res: Response) => {
-  const board = await boardService.renameBoard(req.workspace!.id, boardId(req), req.body.title);
+  const board = await boardService.renameBoard(
+    req.workspace!.id,
+    boardId(req),
+    req.body.title,
+    req.user!.id,
+    req.membership!.role
+  );
   sendSuccess(res, { board });
 });
 
@@ -28,4 +34,15 @@ export const remove = asyncHandler(async (req: WorkspaceRequest, res: Response) 
     req.membership!.role
   );
   sendSuccess(res, result);
+});
+
+export const access = asyncHandler(async (req: WorkspaceRequest, res: Response) => {
+  const board = await boardService.setViewOnly(
+    req.workspace!.id,
+    boardId(req),
+    req.user!.id,
+    req.membership!.role,
+    req.body.viewOnlyIds
+  );
+  sendSuccess(res, { board });
 });

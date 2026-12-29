@@ -1,5 +1,7 @@
 import { Response } from "express";
 import * as taskService from "./task.service";
+import { logActivity } from "../activity/activity.service";
+import { logTaskChange } from "./task.activity";
 import { asyncHandler } from "../../utils/async-handler";
 import { sendSuccess } from "../../utils/response";
 import { TaskRequest } from "./task.middleware";
@@ -22,6 +24,7 @@ export const create = asyncHandler(async (req: TaskRequest, res: Response) => {
     req.body
   );
   await quietly(notifyTaskAssigned(req.user!.id, req.workspace!.id, task));
+  await logActivity(task.projectId, req.user!.id, `created "${task.title}"`);
   sendSuccess(res, { task }, 201);
 });
 
@@ -45,11 +48,20 @@ export const update = asyncHandler(async (req: TaskRequest, res: Response) => {
   if (task.assigneeId !== req.task!.assigneeId) {
     await quietly(notifyTaskAssigned(req.user!.id, req.workspace!.id, task));
   }
+  await logTaskChange(req.user!.id, req.task!, task);
+  sendSuccess(res, { task });
+});
+
+export const move = asyncHandler(async (req: TaskRequest, res: Response) => {
+  const task = await taskService.moveTask(req.task!, req.body.status, req.body.beforeId);
+  // only a change of column is news, not the order inside one
+  await logTaskChange(req.user!.id, req.task!, task);
   sendSuccess(res, { task });
 });
 
 export const remove = asyncHandler(async (req: TaskRequest, res: Response) => {
   const result = await taskService.deleteTask(req.task!.id);
   await quietly(removeNotifications({ taskId: req.task!.id }));
+  await logActivity(req.task!.projectId, req.user!.id, `deleted "${req.task!.title}"`);
   sendSuccess(res, result);
 });
