@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Button, ErrorNote } from "./ui";
+import { toast } from "@/components/toast";
 
 // The devices you are logged in on.
 
@@ -39,6 +40,7 @@ export function Devices() {
     setError("");
     try {
       await api(path, { method: "DELETE" });
+      toast.success("Logged out");
       await load();
     } catch (err) {
       setError((err as ApiError).message);

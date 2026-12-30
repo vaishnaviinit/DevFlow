@@ -6,6 +6,7 @@ import { statuses } from "@/lib/task-status";
 import type { Member, Task, TaskStatus } from "@/lib/types";
 import { Button, ErrorNote, Field, Modal } from "../ui";
 import { DatePicker } from "./date-picker";
+import { toast } from "@/components/toast";
 
 // One popup for both "new task" and "edit task".
 // If "task" is given we are editing, otherwise we are creating.
@@ -82,6 +83,7 @@ export function TaskDialog({
         body: task ? changes : { ...body, projectId },
       });
       onSaved(result.task);
+      toast.success(task ? "Task saved" : "Task created");
     });
   };
 
@@ -89,6 +91,7 @@ export function TaskDialog({
     run(async () => {
       await api(`/tasks/${task!.id}`, { method: "DELETE" });
       onDeleted(task!.id);
+      toast.success("Task deleted");
     });
 
   const createIssue = () =>
@@ -98,6 +101,7 @@ export function TaskDialog({
         body: { taskId: task!.id },
       });
       onSaved(result.task);
+      toast.success("GitHub issue created");
     });
 
   return (

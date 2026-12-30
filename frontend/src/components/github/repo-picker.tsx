@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Button, ErrorNote, Field } from "../ui";
+import { toast } from "@/components/toast";
 
 // Choose which repository belongs to this project.
 export function RepoPicker({ projectId, onLinked }: { projectId: string; onLinked: () => void }) {
@@ -24,6 +25,7 @@ export function RepoPicker({ projectId, onLinked }: { projectId: string; onLinke
     setError("");
     try {
       await api(`/projects/${projectId}/github`, { method: "PUT", body: { repo } });
+      toast.success("Repository linked");
       onLinked();
     } catch (err) {
       const apiError = err as ApiError;

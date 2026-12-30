@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import type { Project } from "@/lib/types";
 import { ColorPicker } from "../color-picker";
 import { Button, ErrorNote, Field, Modal } from "../ui";
+import { toast } from "@/components/toast";
 
 // Edit or delete one project. Only owners and admins see the button for this.
 export function ProjectSettings({
@@ -47,12 +48,14 @@ export function ProjectSettings({
         },
       });
       onSaved(result.project);
+      toast.success("Project saved");
     });
   };
 
   const remove = () =>
     run(async () => {
       await api(`/projects/${project.id}`, { method: "DELETE" });
+      toast.success("Project deleted");
       router.replace("/dashboard");
     });
 

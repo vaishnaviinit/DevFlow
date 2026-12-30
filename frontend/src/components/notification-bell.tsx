@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import type { AppNotification } from "@/lib/types";
 import { useUnread } from "@/lib/unread";
 import { Badge } from "./badge";
+import { toast } from "./toast";
 
 // The bell at the top. Click it to see mentions and tasks given to you.
 
@@ -17,6 +18,11 @@ const ago = (date: string) => {
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 
+// ids we already know, so each notification pops up only once
+let seen: Set<string> | null = null;
+
+const what = (n: AppNotification) => (n.type === "MENTION" ? "mentioned you" : "gave you a task");
+
 export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const router = useRouter();
   const unread = useUnread();
@@ -24,6 +30,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [error, setError] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const openRef = useRef<(item: AppNotification) => void>(() => undefined);
 
   // load the list when opened, and again when the number changes
   useEffect(() => {
@@ -32,6 +39,19 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       .then((data) => setItems(data.notifications))
       .catch((err: ApiError) => setError(err.message));
   }, [open, unread.notifications]);
+
+  // a new one arrived: show it in the corner too
+  useEffect(() => {
+    api<{ notifications: AppNotification[] }>("/notifications")
+      .then(({ notifications }) => {
+        // the first list is old news
+        const fresh = seen ? notifications.filter((n) => !seen!.has(n.id) && !n.readAt) : [];
+        seen ??= new Set();
+        notifications.forEach((n) => seen!.add(n.id));
+        fresh.slice(0, 3).forEach((n) => toast.info(`${n.actor.name} ${what(n)}: ${n.preview}`, () => openRef.current(n)));
+      })
+      .catch(() => undefined); // the bell still shows the number
+  }, [unread.notifications]);
 
   // close when you click somewhere else or press Escape
   useEffect(() => {
@@ -57,6 +77,11 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       item.type === "MENTION" ? `/dashboard/chat/${item.workspaceId}${item.channelId ? `/${item.channelId}` : ""}` : `/dashboard/projects/${item.projectId}`
     );
   };
+
+  // the popup may be clicked later, so it calls the newest version
+  useEffect(() => {
+    openRef.current = openItem;
+  });
 
   const readAll = async () => {
     await api("/notifications/read-all", { method: "POST" }).catch(() => undefined);
@@ -98,7 +123,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                 >
                   <span className="block text-sm">
                     <strong>{item.actor.name}</strong>{" "}
-                    {item.type === "MENTION" ? "mentioned you" : "gave you a task"}
+                    {what(item)}
                     {!item.readAt && <span className="sr-only"> (unread)</span>}
                   </span>
                   <span className="block truncate text-sm text-muted">{item.preview}</span>

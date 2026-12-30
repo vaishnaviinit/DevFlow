@@ -95,6 +95,19 @@ The API address defaults to `http://localhost:5000/api`. To change it, copy `.en
 
 ---
 
+## Toast Messages
+
+Short messages in the bottom right corner, from `components/toast.tsx`. The
+`<Toaster />` in `app/layout.tsx` shows them; call `toast.success("Task saved")`,
+`toast.error(...)`, or `toast.info(text, onClick)` from any component. No library
+is used.
+
+- Success messages disappear after 3.5 seconds, others after 7 seconds. At most four are shown.
+- The notification bell also shows a new mention or task assignment as a toast; clicking it opens the item. This works on pages that have the bell.
+- Use a toast to say that something happened. Keep errors about a form field inside the form, where they can be read while fixing it.
+
+---
+
 ## Colours
 
 The tokens are defined in `globals.css`: warm paper for the background, forest green for primary actions, with clay, honey, teal, and moss as accents. Use the token classes (`bg-forest`, `text-clay`) and not raw hex values. Only a light theme exists.

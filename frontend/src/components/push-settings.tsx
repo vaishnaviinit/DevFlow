@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { disablePush, enablePush, getPushState, type PushState } from "@/lib/push";
 import { Button, ErrorNote } from "./ui";
+import { toast } from "@/components/toast";
 
 const help: Partial<Record<PushState, string>> = {
   unsupported: "This browser does not support push notifications.",
@@ -27,7 +28,10 @@ export function PushSettings() {
     setBusy(true);
     setError("");
     try {
-      setState(await action());
+      const next = await action();
+      setState(next);
+      if (next === "on") toast.success("Push notifications on");
+      if (next === "off") toast.success("Push notifications off");
     } catch (err) {
       setError((err as Error).message);
     }

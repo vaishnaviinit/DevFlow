@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import type { Project, Workspace } from "@/lib/types";
 import { ColorPicker } from "../color-picker";
 import { Button, ErrorNote, Field, Modal } from "../ui";
+import { toast } from "@/components/toast";
 
 // The two popups: new workspace and new project.
 
@@ -45,6 +46,7 @@ export function NewWorkspaceDialog({
     });
     // whoever creates a workspace is its owner
     onCreated({ ...workspace, role: "OWNER" });
+    toast.success("Workspace created");
   });
 
   return (
@@ -81,6 +83,7 @@ export function NewProjectDialog({
       },
     });
     onCreated(project);
+    toast.success("Project created");
   });
 
   return (

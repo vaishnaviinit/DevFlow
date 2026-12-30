@@ -8,6 +8,7 @@ import type { Role } from "@/lib/types";
 import { AppNav } from "../app-nav";
 import { Button, ErrorNote, Field, Modal } from "../ui";
 import { AccessDialog } from "./access-dialog";
+import { toast } from "@/components/toast";
 
 // All whiteboards of one workspace.
 
@@ -50,10 +51,11 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
     if (!id || id === workspaceId) load();
   });
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, done: string) => {
     setError("");
     try {
       await action();
+      toast.success(done);
       setEditing(null);
       load();
     } catch (err) {
@@ -64,10 +66,12 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
   const save = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const body = { title: new FormData(event.currentTarget).get("title") };
-    run(() =>
-      editing === "new"
-        ? api(base, { method: "POST", body })
-        : api(`${base}/${(editing as Board).id}`, { method: "PATCH", body })
+    run(
+      () =>
+        editing === "new"
+          ? api(base, { method: "POST", body })
+          : api(`${base}/${(editing as Board).id}`, { method: "PATCH", body }),
+      editing === "new" ? "Board created" : "Board renamed"
     );
   };
 
@@ -116,7 +120,7 @@ export function BoardList({ workspaceId, userId }: { workspaceId: string; userId
                   )}
                   {manages(board) && (
                     <button
-                      onClick={() => (confirmId === board.id ? run(() => api(`${base}/${board.id}`, { method: "DELETE" })) : setConfirmId(board.id))}
+                      onClick={() => (confirmId === board.id ? run(() => api(`${base}/${board.id}`, { method: "DELETE" }), "Board deleted") : setConfirmId(board.id))}
                       className="cursor-pointer text-clay hover:underline"
                     >
                       {confirmId === board.id ? "Click again to delete" : "Delete"}

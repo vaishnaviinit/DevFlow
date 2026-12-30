@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import { updateUser } from "@/lib/session";
 import type { User } from "@/lib/types";
 import { ErrorNote } from "./ui";
+import { toast } from "@/components/toast";
 
 export function EmailSettings({ user, onSaved }: { user: User; onSaved: (user: User) => void }) {
   const [busy, setBusy] = useState(false);
@@ -17,6 +18,7 @@ export function EmailSettings({ user, onSaved }: { user: User; onSaved: (user: U
       const data = await api<{ user: User }>("/auth/me", { method: "PATCH", body: { emailNotifications } });
       onSaved(data.user);
       updateUser(data.user);
+      toast.success(emailNotifications ? "Email notifications on" : "Email notifications off");
     } catch (err) {
       setError((err as ApiError).message);
     }

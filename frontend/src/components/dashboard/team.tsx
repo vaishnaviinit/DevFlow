@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { Member, Role, User } from "@/lib/types";
 import { Avatar, ErrorNote } from "../ui";
+import { toast } from "@/components/toast";
 
 // The team list of a workspace.
 // Only the owner and admins can change the team.
@@ -27,10 +28,11 @@ export function Team({
   const [confirmId, setConfirmId] = useState("");
   const canManage = myRole !== "MEMBER";
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, done: string) => {
     setError("");
     try {
       await action();
+      toast.success(done);
       onChange();
     } catch (err) {
       setError((err as ApiError).message);
@@ -68,7 +70,7 @@ export function Team({
                     <select
                       value={member.role}
                       aria-label={`Role of ${member.user.name}`}
-                      onChange={(e) => run(() => api(path(member), { method: "PATCH", body: { role: e.target.value } }))}
+                      onChange={(e) => run(() => api(path(member), { method: "PATCH", body: { role: e.target.value } }), "Role changed")}
                       className="cursor-pointer rounded-md border border-line bg-white px-1.5 py-1"
                     >
                       <option value="MEMBER">Member</option>
@@ -78,7 +80,7 @@ export function Team({
                     <button
                       onClick={() =>
                         confirmId === member.id
-                          ? run(() => api(path(member), { method: "DELETE" }))
+                          ? run(() => api(path(member), { method: "DELETE" }), `${member.user.name} was removed`)
                           : setConfirmId(member.id)
                       }
                       className="cursor-pointer font-semibold text-clay hover:underline"

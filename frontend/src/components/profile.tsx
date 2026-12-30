@@ -10,6 +10,7 @@ import { ConnectCard } from "./github/connect-card";
 import { Devices } from "./devices";
 import { EmailSettings } from "./email-settings";
 import { PushSettings } from "./push-settings";
+import { toast } from "@/components/toast";
 
 // Your details and your password.
 
@@ -63,7 +64,6 @@ export function Profile() {
 
 function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => void }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -71,12 +71,11 @@ function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
     const body = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setError(null);
-    setMessage("");
     try {
       const data = await api<{ user: User }>("/auth/me", { method: "PATCH", body });
       onSaved(data.user);
       updateUser(data.user);
-      setMessage("Saved");
+      toast.success("Profile saved");
     } catch (err) {
       setError(err as ApiError);
     }
@@ -96,10 +95,7 @@ function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
         <Field label="GitHub" name="githubUrl" type="url" placeholder="https://github.com/you" defaultValue={user.githubUrl ?? ""} error={fieldError("githubUrl")} />
         <Field label="LinkedIn" name="linkedinUrl" type="url" placeholder="https://linkedin.com/in/you" defaultValue={user.linkedinUrl ?? ""} error={fieldError("linkedinUrl")} />
         {error && !Object.keys(error.fields).length && <ErrorNote>{error.message}</ErrorNote>}
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={busy}>{busy ? "Saving..." : "Save details"}</Button>
-          <span role="status" className="text-sm font-semibold text-forest">{message}</span>
-        </div>
+        <Button type="submit" disabled={busy}>{busy ? "Saving..." : "Save details"}</Button>
       </form>
     </section>
   );
@@ -107,7 +103,6 @@ function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
 
 function PasswordForm() {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -116,14 +111,13 @@ function PasswordForm() {
     const body = Object.fromEntries(new FormData(form));
     setBusy(true);
     setError("");
-    setMessage("");
     try {
       const tokens = await api<{ token: string; refreshToken: string }>("/auth/change-password", { method: "POST", body });
       // the old tokens stopped working, keep the new ones
       const session = getSession();
       if (session) saveSession({ ...session, ...tokens });
       form.reset();
-      setMessage("Password changed. Other devices are logged out.");
+      toast.success("Password changed. Other devices are logged out.");
     } catch (err) {
       setError((err as ApiError).message);
     }
@@ -137,7 +131,6 @@ function PasswordForm() {
         <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" required />
         <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={8} required />
         {error && <ErrorNote>{error}</ErrorNote>}
-        {message && <p role="status" className="text-sm font-semibold text-forest">{message}</p>}
         <Button type="submit" disabled={busy}>{busy ? "Saving..." : "Change password"}</Button>
       </form>
     </section>

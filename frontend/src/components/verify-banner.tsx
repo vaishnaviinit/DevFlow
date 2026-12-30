@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { toast } from "@/components/toast";
 
 // A reminder shown until the email is confirmed. Nothing is blocked.
 export function VerifyBanner({ email }: { email: string }) {
-  const [message, setMessage] = useState("");
 
   const resend = async () => {
     try {
       await api("/auth/send-verification", { method: "POST" });
-      setMessage("Sent. Check your inbox.");
+      toast.success("Sent. Check your inbox.");
     } catch (err) {
-      setMessage((err as ApiError).message);
+      toast.error((err as ApiError).message);
     }
   };
 
@@ -22,7 +21,6 @@ export function VerifyBanner({ email }: { email: string }) {
       <button onClick={resend} className="cursor-pointer font-semibold text-forest hover:underline">
         Send the link again
       </button>
-      {message && <p role="status" className="text-muted">{message}</p>}
     </div>
   );
 }

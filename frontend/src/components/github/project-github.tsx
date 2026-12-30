@@ -10,6 +10,7 @@ import { Button, ErrorNote } from "../ui";
 import { ConnectCard } from "./connect-card";
 import { RepoPicker } from "./repo-picker";
 import { WebhookCard } from "./webhook-card";
+import { toast } from "@/components/toast";
 
 // The GitHub page of one project.
 
@@ -79,6 +80,7 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
     setError("");
     try {
       await api(`/projects/${projectId}/github`, { method: "DELETE" });
+      toast.success("Repository unlinked");
       load();
     } catch (err) {
       setError((err as ApiError).message);
@@ -89,6 +91,7 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
     setError("");
     try {
       await api(`/projects/${projectId}/github/options`, { method: "PUT", body: { closeIssues } });
+      toast.success("Setting saved");
       load();
     } catch (err) {
       setError((err as ApiError).message);
@@ -217,6 +220,7 @@ function RepoData({
         body: { number },
       });
       onImported(task);
+      toast.success("Task created");
     } catch (err) {
       setError((err as ApiError).message);
     }

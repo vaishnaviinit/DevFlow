@@ -5,6 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import type { Member, Workspace } from "@/lib/types";
 import { Button, ErrorNote, Field, Modal } from "../ui";
 import { sizeText } from "../chat/attachment-view";
+import { toast } from "@/components/toast";
 
 // Rename, transfer, leave or delete a workspace.
 // What you see depends on your role.
@@ -45,12 +46,13 @@ export function WorkspaceSettings({
       .catch(() => undefined); // the settings still work without it
   }, [workspace.id]);
 
-  const run = async (action: () => Promise<unknown>, after: () => void) => {
+  const run = async (action: () => Promise<unknown>, after: () => void, done: string) => {
     setBusy(true);
     setError("");
     try {
       await action();
       after();
+      toast.success(done);
     } catch (err) {
       setError((err as ApiError).message);
       setBusy(false);
@@ -66,7 +68,8 @@ export function WorkspaceSettings({
     };
     run(
       () => api(base, { method: "PATCH", body: changes }),
-      () => onUpdated(changes)
+      () => onUpdated(changes),
+      "Workspace saved"
     );
   };
 
@@ -125,7 +128,7 @@ export function WorkspaceSettings({
                   disabled={busy || !newOwner}
                   onClick={() =>
                     confirm === "transfer"
-                      ? run(() => api(`${base}/transfer-ownership`, { method: "POST", body: { memberId: newOwner } }), onTransferred)
+                      ? run(() => api(`${base}/transfer-ownership`, { method: "POST", body: { memberId: newOwner } }), onTransferred, "Ownership transferred")
                       : setConfirm("transfer")
                   }
                 >
@@ -149,7 +152,7 @@ export function WorkspaceSettings({
               />
               <Button
                 disabled={busy || typedName !== workspace.name}
-                onClick={() => run(() => api(base, { method: "DELETE" }), onGone)}
+                onClick={() => run(() => api(base, { method: "DELETE" }), onGone, "Workspace deleted")}
                 className="bg-clay hover:bg-clay disabled:cursor-not-allowed"
               >
                 Delete
@@ -164,7 +167,7 @@ export function WorkspaceSettings({
           <Button
             variant="soft"
             disabled={busy}
-            onClick={() => (confirm === "leave" ? run(() => api(`${base}/leave`, { method: "POST" }), onGone) : setConfirm("leave"))}
+            onClick={() => (confirm === "leave" ? run(() => api(`${base}/leave`, { method: "POST" }), onGone, "You left the workspace") : setConfirm("leave"))}
           >
             {confirm === "leave" ? "Click again to leave" : "Leave workspace"}
           </Button>

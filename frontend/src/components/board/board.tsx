@@ -12,6 +12,7 @@ import { TaskDialog } from "./task-dialog";
 import { ProjectSettings } from "./project-settings";
 import { FilterBar, matches, noFilters } from "./filters";
 import { ActivityDialog } from "./activity-dialog";
+import { toast } from "@/components/toast";
 
 // The task board of one project: four columns, and cards you can drag.
 
@@ -85,7 +86,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
     try {
       await api(`/tasks/${taskId}/move`, { method: "POST", body: { status, beforeId } });
     } catch (err) {
-      setError(`Could not move the task: ${(err as ApiError).message}`);
+      toast.error(`Could not move the task: ${(err as ApiError).message}`);
       load();
     }
   };

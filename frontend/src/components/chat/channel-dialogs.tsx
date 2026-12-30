@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { Channel, Member } from "@/lib/types";
 import { Button, ErrorNote, Field, Modal } from "../ui";
+import { toast } from "@/components/toast";
 
 // Making a channel or group, and changing one.
 
@@ -71,6 +72,7 @@ export function NewChannelDialog({
         body: { name: String(form.get("name")), isPrivate, memberIds: form.getAll("people") },
       });
       onMade(data.channel.id);
+      toast.success(isPrivate ? "Group created" : "Channel created");
     });
   };
 
@@ -118,10 +120,11 @@ export function ChannelSettings({
   const inGroup = members.filter((m) => channel.memberIds.includes(m.user.id));
   const base = `/workspaces/${workspaceId}/channels/${channel.id}`;
 
-  const change = (path: string, method: string, body?: unknown) =>
+  const change = (path: string, method: string, done: string, body?: unknown) =>
     run(async () => {
       await api(base + path, { method, body });
       onChanged();
+      toast.success(done);
     });
 
   return (
@@ -133,7 +136,7 @@ export function ChannelSettings({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              change("", "PATCH", { name: String(new FormData(e.currentTarget).get("name")) });
+              change("", "PATCH", "Renamed", { name: String(new FormData(e.currentTarget).get("name")) });
             }}
             className="flex items-end gap-2"
           >
@@ -155,7 +158,7 @@ export function ChannelSettings({
                       {m.user.name} {m.user.id === myId && <span className="text-muted">(you)</span>}
                     </span>
                     {creator && m.user.id !== myId && (
-                      <button onClick={() => change(`/members/${m.user.id}`, "DELETE")} disabled={busy} className="cursor-pointer text-xs font-semibold text-clay">
+                      <button onClick={() => change(`/members/${m.user.id}`, "DELETE", `${m.user.name} was removed`)} disabled={busy} className="cursor-pointer text-xs font-semibold text-clay">
                         Remove
                       </button>
                     )}
@@ -170,7 +173,7 @@ export function ChannelSettings({
                 onSubmit={(e) => {
                   e.preventDefault();
                   const userIds = new FormData(e.currentTarget).getAll("people");
-                  if (userIds.length) change("/members", "POST", { userIds });
+                  if (userIds.length) change("/members", "POST", "People added", { userIds });
                 }}
                 className="space-y-2"
               >
@@ -191,6 +194,7 @@ export function ChannelSettings({
                   ? run(async () => {
                       await api(`${base}/members/${myId}`, { method: "DELETE" });
                       onGone();
+                      toast.success("You left the group");
                     })
                   : setConfirming("leave")
               }
@@ -207,6 +211,7 @@ export function ChannelSettings({
                   ? run(async () => {
                       await api(base, { method: "DELETE" });
                       onGone();
+                      toast.success("Deleted");
                     })
                   : setConfirming("delete")
               }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { GithubStatus } from "@/lib/types";
 import { Button, ErrorNote } from "../ui";
+import { toast } from "@/components/toast";
 
 // Connect or disconnect your GitHub account.
 
@@ -46,6 +47,7 @@ export function ConnectCard({ onChange }: { onChange?: (status: GithubStatus) =>
       const next = { configured: true, connection: null };
       setStatus(next);
       onChange?.(next);
+      toast.success("GitHub disconnected");
     } catch (err) {
       setError((err as ApiError).message);
     }
