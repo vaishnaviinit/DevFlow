@@ -13,10 +13,25 @@ export interface Source {
   link: string;
 }
 
+// a task change the assistant suggests. Nothing happens until the user confirms.
+export interface Action {
+  id: string;
+  type: "create" | "update";
+  title: string;
+  project: string;
+  projectId: string;
+  taskId?: string; // only for "update"
+  changes: { label: string; from?: string; to: string }[];
+  body: Record<string, unknown>; // what the backend gets
+  state: "pending" | "done" | "dismissed" | "replaced";
+  replaces?: string; // the id of an older suggestion
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   sources: Source[];
+  actions?: Action[];
 }
 
 export interface Conversation {
@@ -65,10 +80,30 @@ export const deleteConversation = async (workspaceId: string, id: string) => {
   await send(`${path(workspaceId)}/${id}`, { method: "DELETE" });
 };
 
+// The normal task routes, so the backend checks what this user may do.
+export const saveTask = (action: Action) =>
+  api(action.type === "create" ? "/tasks" : `/tasks/${action.taskId}`, {
+    method: action.type === "create" ? "POST" : "PATCH",
+    body: action.body,
+  });
+
+export const setActionState = async (
+  workspaceId: string,
+  conversationId: string,
+  actionId: string,
+  state: "done" | "dismissed"
+) => {
+  await send(`${path(workspaceId)}/${conversationId}/actions/${actionId}`, {
+    method: "POST",
+    body: JSON.stringify({ state }),
+  });
+};
+
 export type AnswerEvent =
   | { name: "status"; data: string }
   | { name: "sources"; data: Source[] }
   | { name: "token"; data: string }
+  | { name: "actions"; data: Action[] }
   | { name: "error"; data: string }
   | { name: "done"; data: { conversationId: string } };
 
@@ -82,7 +117,8 @@ export async function ask(
 ) {
   const res = await send(`/workspaces/${workspaceId}/chat`, {
     method: "POST",
-    body: JSON.stringify({ question, conversationId }),
+    // our own date, so "tomorrow" means our tomorrow. en-CA gives 2026-12-31.
+    body: JSON.stringify({ question, conversationId, today: new Date().toLocaleDateString("en-CA") }),
     signal,
   });
   if (!res.body) throw new Error("The AI service sent no answer");

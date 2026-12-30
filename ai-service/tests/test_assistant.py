@@ -63,6 +63,7 @@ def test_snapshot_marks_overdue_and_says_when_cut(monkeypatch):
     monkeypatch.setattr(snapshot, "open_tasks", lambda _: [dict(task) for _ in range(300)])
     monkeypatch.setattr(snapshot, "project_counts", lambda _: [])
     monkeypatch.setattr(snapshot, "shared_documents", lambda _: [])
+    monkeypatch.setattr(snapshot, "people", lambda _: [])
     who = dict(workspace_id="w", user_id="u1", workspace="W", name="Asha", username="a", role="OWNER")
     text = snapshot.build_snapshot(who)
     assert "OVERDUE" in text and "list cut" in text
@@ -80,8 +81,9 @@ def test_chat_api(monkeypatch, workspace):
     monkeypatch.setattr(snapshot, "open_tasks", lambda _: [])
     monkeypatch.setattr(snapshot, "project_counts", lambda _: [])
     monkeypatch.setattr(snapshot, "shared_documents", lambda _: [])
+    monkeypatch.setattr(snapshot, "people", lambda _: [])
     monkeypatch.setattr(documents, "shared_documents", lambda _: [])
-    monkeypatch.setattr(llm, "stream", lambda _: iter(["Render ", "[1]"]))
+    monkeypatch.setattr(llm, "stream", lambda *_: iter(["Render ", "[1]"]))
     monkeypatch.setattr(llm, "rewrite", lambda q, _: q)
     monkeypatch.setattr(config, "GROQ_API_KEY", "fake")
     client = TestClient(main.app)

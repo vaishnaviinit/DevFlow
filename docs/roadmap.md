@@ -82,7 +82,8 @@ Bigger features that build on the core.
 
 Larger efforts, taken on after the core platform is solid.
 
-- [ ] AI assistant: actions (create and update tasks), OCR, and background indexing
+- [x] AI assistant: suggest new and changed tasks, saved after you confirm
+- [ ] AI assistant: OCR and background indexing
 - [ ] Video meetings (WebRTC)
 - [x] Object storage for file uploads
 - [ ] Horizontal scaling: multiple instances, read replicas, queues

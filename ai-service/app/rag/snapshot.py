@@ -4,10 +4,11 @@ Search is good at finding text, but bad at questions like "what is overdue?"
 or "what should I do today?". Those need the real, complete task list.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from .. import config, db
 from ..tokens import llm_count
+from .actions import people
 from .documents import shared_documents
 
 
@@ -44,9 +45,9 @@ def project_counts(workspace_id: str) -> list[dict]:
     )
 
 
-def build_snapshot(member: dict) -> str:
-    now = datetime.now(timezone.utc)
-    today = now.date()
+def build_snapshot(member: dict, today: date | None = None) -> str:
+    # the browser sends its own date, so "tomorrow" means the user's tomorrow
+    today = today or datetime.now(timezone.utc).date()
     workspace_id = member["workspace_id"]
     tasks = open_tasks(workspace_id)
 
@@ -67,12 +68,13 @@ def build_snapshot(member: dict) -> str:
     mine = [t for t in tasks if t["assignee_id"] == member["user_id"]]
 
     lines = [
-        f"Today: {today:%A, %d %B %Y} (UTC)",
+        f"Today: {today:%A, %d %B %Y}",
         f"Workspace: {member['workspace']}",
         f"Asking: {member['name']} (@{member['username']}), role {member['role']}",
         f"Open tasks: {len(tasks)} total, {sum(map(overdue, tasks))} overdue, "
         f"{sum(t['assignee_id'] is None for t in tasks)} unassigned",
         f"Assigned to the asking user: {len(mine)} open, {sum(map(overdue, mine))} overdue",
+        "People: " + ", ".join(f"{p['name']} (@{p['username']})" for p in people(workspace_id)[:40]),
         "Projects (to do / in progress / review / done):",
     ]
     lines += [

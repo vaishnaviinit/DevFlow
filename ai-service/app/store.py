@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS conversation (
 CREATE TABLE IF NOT EXISTS message (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   conversation_id TEXT REFERENCES conversation(id) ON DELETE CASCADE,
-  role TEXT, content TEXT, sources TEXT
+  role TEXT, content TEXT, sources TEXT, actions TEXT
 );
 """
 
@@ -31,6 +31,9 @@ def _db():
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript(_SCHEMA)
+    # databases made before task actions do not have this column yet
+    if "actions" not in [c["name"] for c in connection.execute("PRAGMA table_info(message)")]:
+        connection.execute("ALTER TABLE message ADD COLUMN actions TEXT")
     try:
         with connection:  # commits, or rolls back on an error
             yield connection
@@ -93,16 +96,23 @@ def owns(conversation_id: str, workspace_id: str, user_id: str) -> bool:
 def messages(conversation_id: str) -> list[dict]:
     with _db() as db:
         rows = db.execute(
-            "SELECT role, content, sources FROM message WHERE conversation_id = ? ORDER BY id",
+            "SELECT role, content, sources, actions FROM message WHERE conversation_id = ? ORDER BY id",
             (conversation_id,),
         )
         return [
-            {"role": r["role"], "content": r["content"], "sources": json.loads(r["sources"])}
+            {
+                "role": r["role"],
+                "content": r["content"],
+                "sources": json.loads(r["sources"]),
+                "actions": json.loads(r["actions"] or "[]"),
+            }
             for r in rows
         ]
 
 
-def save_turn(conversation_id, workspace_id, user_id, question, answer, sources) -> str:
+def save_turn(
+    conversation_id, workspace_id, user_id, question, answer, sources, actions=()
+) -> str:
     """Saves a question with its answer. Makes a new conversation if needed."""
     with _db() as db:
         if not conversation_id:
@@ -116,13 +126,32 @@ def save_turn(conversation_id, workspace_id, user_id, question, answer, sources)
                 "UPDATE conversation SET updated_at = ? WHERE id = ?", (_now(), conversation_id)
             )
         db.executemany(
-            "INSERT INTO message (conversation_id, role, content, sources) VALUES (?, ?, ?, ?)",
+            "INSERT INTO message (conversation_id, role, content, sources, actions) "
+            "VALUES (?, ?, ?, ?, ?)",
             [
-                (conversation_id, "user", question, "[]"),
-                (conversation_id, "assistant", answer, json.dumps(sources)),
+                (conversation_id, "user", question, "[]", "[]"),
+                (conversation_id, "assistant", answer, json.dumps(sources), json.dumps(list(actions))),
             ],
         )
     return conversation_id
+
+
+def set_action_state(conversation_id: str, action_id: str, state: str) -> bool:
+    """Remembers that a suggestion was saved or dismissed."""
+    with _db() as db:
+        rows = db.execute(
+            "SELECT id, actions FROM message WHERE conversation_id = ?", (conversation_id,)
+        ).fetchall()
+        for row in rows:
+            actions = json.loads(row["actions"] or "[]")
+            for action in actions:
+                if action["id"] == action_id:
+                    action["state"] = state
+                    db.execute(
+                        "UPDATE message SET actions = ? WHERE id = ?", (json.dumps(actions), row["id"])
+                    )
+                    return True
+    return False
 
 
 def delete_conversation(conversation_id: str):

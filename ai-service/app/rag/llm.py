@@ -44,10 +44,13 @@ def rewrite(question: str, history: list[dict]) -> str:
         return question
 
 
-def stream(messages: list[dict]) -> Iterator[str]:
+def stream(messages: list[dict], tools: list[dict], calls: list[dict]) -> Iterator[str]:
+    """Yields the answer text. Any tool calls the model makes are added to "calls"."""
+    building: dict[int, dict] = {}
     reply = _client().chat.completions.create(
         model=config.GROQ_MODEL,
         messages=messages,
+        tools=tools,
         temperature=0.2,
         reasoning_effort=config.REASONING_EFFORT,
         include_reasoning=False,
@@ -59,8 +62,15 @@ def stream(messages: list[dict]) -> Iterator[str]:
         if not part.choices:
             continue
         finish = part.choices[0].finish_reason or finish
+        # a tool call also arrives in pieces, so we join them by their number
+        for piece in part.choices[0].delta.tool_calls or []:
+            call = building.setdefault(piece.index, {"name": "", "arguments": ""})
+            if piece.function:
+                call["name"] += piece.function.name or ""
+                call["arguments"] += piece.function.arguments or ""
         if part.choices[0].delta.content:
             # gpt-oss sometimes cites as 【1】, but the page looks for [1]
             yield part.choices[0].delta.content.translate(CITATION_BRACKETS)
+    calls.extend(building.values())
     if finish == "length":
         yield "\n\n(The answer was cut off because it reached the length limit.)"

@@ -4,6 +4,8 @@ import json
 import logging
 import time
 from collections import defaultdict, deque
+from datetime import date
+from typing import Literal
 
 import groq
 from fastapi import Depends, FastAPI, HTTPException
@@ -14,7 +16,7 @@ from pydantic import BaseModel, Field
 from . import config, store
 from .auth import member
 from .ingest import indexer
-from .rag import documents, llm, prompt, snapshot, vectors
+from .rag import actions, documents, llm, prompt, snapshot, vectors
 
 log = logging.getLogger("assistant")
 
@@ -30,6 +32,11 @@ app.add_middleware(
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=config.MAX_QUESTION_CHARS)
     conversationId: str | None = None
+    today: date | None = None  # the date where the user is
+
+
+class ActionState(BaseModel):
+    state: Literal["done", "dismissed"]
 
 
 _recent_questions: dict[str, deque] = defaultdict(deque)
@@ -64,7 +71,7 @@ def _answer(body: Question, who: dict):
         question = body.question.strip()
         yield _event("status", "Searching")
         query = llm.rewrite(question, history)
-        live = snapshot.build_snapshot(who)
+        live = snapshot.build_snapshot(who, body.today)
         wanted = documents.wanted_document(
             query, documents.shared_documents(who["workspace_id"])
         )
@@ -77,21 +84,44 @@ def _answer(body: Question, who: dict):
         yield _event("sources", sources)
 
         answer = ""
-        for piece in llm.stream(messages):
+        calls: list[dict] = []
+        for piece in llm.stream(messages, actions.TOOLS, calls):
             answer += piece
             yield _event("token", piece)
+        proposed = []
+        if calls:
+            proposed, problems = actions.propose(calls, who, question, history)
+            note = ("\n\n" if answer else "") + actions.summary(proposed, problems)
+            answer += note
+            yield _event("token", note)
+            yield _event("actions", proposed)
         if not answer:
             yield _event("error", "The model returned an empty answer. Please try again.")
             return
 
         conversation_id = store.save_turn(
-            body.conversationId, who["workspace_id"], who["user_id"], question, answer, sources
+            body.conversationId,
+            who["workspace_id"],
+            who["user_id"],
+            question,
+            answer,
+            sources,
+            proposed,
         )
+        for action in proposed:
+            if "replaces" in action:
+                store.set_action_state(conversation_id, action["replaces"], "replaced")
         yield _event("done", {"conversationId": conversation_id})
     except groq.RateLimitError:
         yield _event("error", "The Groq usage limit is reached. Wait a minute and try again.")
     except groq.AuthenticationError:
         yield _event("error", "Groq rejected the API key. Check GROQ_API_KEY in ai-service/.env.")
+    except groq.APIError as error:
+        log.warning("Groq error: %s", error)
+        if "tool" in str(error).lower():  # the model wrote a broken tool call
+            yield _event("error", "I could not prepare that change. Please say it another way.")
+        else:
+            yield _event("error", "Groq had a problem. Please try again.")
     except Exception:
         log.exception("could not answer")
         yield _event("error", "Something went wrong. Check the AI service terminal.")
@@ -132,6 +162,18 @@ def list_conversations(who: dict = Depends(member)):
 def read_conversation(conversation_id: str, who: dict = Depends(member)):
     _check_owner(conversation_id, who)
     return store.messages(conversation_id)
+
+
+@app.post(
+    "/workspaces/{workspace_id}/conversations/{conversation_id}/actions/{action_id}",
+    status_code=204,
+)
+def set_action_state(
+    body: ActionState, conversation_id: str, action_id: str, who: dict = Depends(member)
+):
+    _check_owner(conversation_id, who)
+    if not store.set_action_state(conversation_id, action_id, body.state):
+        raise HTTPException(404, "Suggestion not found")
 
 
 @app.delete("/workspaces/{workspace_id}/conversations/{conversation_id}", status_code=204)

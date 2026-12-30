@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AppNav } from "@/components/app-nav";
 import { Button, ErrorNote } from "@/components/ui";
+import { ActionCard } from "./action-card";
 import {
   ask,
   deleteConversation,
   listConversations,
   readConversation,
+  setActionState,
+  type Action,
   type ChatMessage,
   type Conversation,
   type Source,
@@ -85,6 +88,23 @@ export function Assistant({ workspaceId }: { workspaceId: string }) {
   const updateAnswer = (change: (answer: ChatMessage) => ChatMessage) =>
     setMessages((all) => [...all.slice(0, -1), change(all[all.length - 1])]);
 
+  const markAction = (id: string, state: Action["state"]) =>
+    setMessages((all) =>
+      all.map((m) =>
+        m.actions?.some((a) => a.id === id)
+          ? { ...m, actions: m.actions.map((a) => (a.id === id ? { ...a, state } : a)) }
+          : m
+      )
+    );
+
+  const answerAction = async (id: string, state: "done" | "dismissed") => {
+    markAction(id, state);
+    if (conversationId) {
+      // the task is already saved, so a failure here is not worth an error
+      await setActionState(workspaceId, conversationId, id, state).catch(() => undefined);
+    }
+  };
+
   const submit = async (question: string) => {
     const text = question.trim();
     if (!text || busy) return;
@@ -119,6 +139,9 @@ export function Assistant({ workspaceId }: { workspaceId: string }) {
           else if (event.name === "token") {
             setStatus("");
             updateAnswer((a) => ({ ...a, content: a.content + event.data }));
+          } else if (event.name === "actions") {
+            event.data.forEach((a) => a.replaces && markAction(a.replaces, "replaced"));
+            updateAnswer((a) => ({ ...a, actions: event.data }));
           } else if (event.name === "error") undo(event.data);
           else {
             setConversationId(event.data.conversationId);
@@ -187,7 +210,7 @@ export function Assistant({ workspaceId }: { workspaceId: string }) {
             {messages.length === 0 && (
               <div className="pt-8 text-center">
                 <h1 className="font-display text-2xl font-semibold">Workspace assistant</h1>
-                <p className="mt-1 text-sm text-muted">Answers from your tasks, chat, whiteboards and shared documents.</p>
+                <p className="mt-1 text-sm text-muted">Answers from your tasks, chat, whiteboards and shared documents. It can also add and change tasks, after you confirm.</p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                   {examples.map((q) => (
                     <Button key={q} variant="soft" onClick={() => submit(q)} disabled={busy}>{q}</Button>
@@ -204,6 +227,9 @@ export function Assistant({ workspaceId }: { workspaceId: string }) {
                 m.content && (
                   <div key={i} className="max-w-[90%] rounded-2xl border border-line bg-card px-4 py-3 text-sm">
                     <RichText text={m.content} />
+                    {m.actions?.map((a) => (
+                      <ActionCard key={a.id} action={a} disabled={busy} onAnswer={(state) => answerAction(a.id, state)} />
+                    ))}
                     <Cited message={m} />
                   </div>
                 )

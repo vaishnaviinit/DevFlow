@@ -9,8 +9,9 @@
 
 A member opens **AI assistant** on the dashboard and asks questions about the
 workspace, such as "Which tasks are overdue?" or "What did we decide about
-hosting?". The answer streams in and links to the items it came from. The
-assistant only reads. It cannot create or change anything.
+hosting?". The answer streams in and links to the items it came from. A member
+can also ask it to add or change tasks. It only suggests the change; nothing is
+saved until the member confirms it.
 
 The technique is retrieval-augmented generation (RAG): the system first finds
 the relevant text in the workspace, then asks a language model to answer using
@@ -29,7 +30,7 @@ that text.
 | Vector database | Qdrant, in a local folder | Your server |
 | Conversations | SQLite | Your server |
 
-The backend was not changed. The AI service reads the same PostgreSQL database
+The AI service reads the same PostgreSQL database
 in read-only mode, reads uploaded files from the upload folder or the storage bucket ([files.md](files.md)), and accepts the
 same login token.
 
@@ -41,6 +42,28 @@ same login token.
 4. **Search.** Meaning search and keyword search each return candidates, which are merged and then reranked.
 5. **Add live data.** Today's date, the user's name and role, task counts, and open tasks are read from the database.
 6. **Answer.** The model receives the rules, recent conversation, live data, numbered sources, and the question.
+
+## Task Actions
+
+Examples: "Create a task in Website to add dark mode, assign it to me, due
+Friday", "Mark the login bug as done", "Add three tasks to the mobile app".
+
+1. The model calls `create_tasks` or `update_tasks` with names in plain words.
+2. The AI service matches the project, task, and member names to real records and checks every value. It does not write anything.
+3. The page shows one card for each change, with the old and new values, and **Confirm** and **Dismiss** buttons.
+4. **Confirm** sends the change to the normal task API with the member's own login, so permissions, notifications, activity, and GitHub write-back work as they do on the board.
+
+| Situation | Result |
+|-----------|--------|
+| No task, or more than one task, matches the name | A question is shown instead of a card |
+| Two members share the first name that was typed | It asks which one |
+| The project is not named and there are several | It asks which project |
+| A change to a suggestion that is not yet confirmed | A new card replaces the old one |
+
+It can set the title, description, status, priority, assignee, and due date, up
+to ten changes at a time. It cannot delete tasks or change anything other than
+tasks. Always read a card before confirming it, because the model can
+misunderstand a request.
 
 ## Whole-Document Questions
 
@@ -89,7 +112,7 @@ and the frontend as usual. The frontend calls `http://localhost:8000` unless
 - The question, recent conversation, task data, and the retrieved text are **sent to Groq** to produce the answer. Embeddings and search stay on your server.
 - Each workspace has its own vector collection.
 - A conversation can be read only by the person who started it.
-- Text written by users could try to give the model instructions. The model is told to ignore them, which lowers the risk but cannot remove it. The assistant has no ability to change data, and answers are shown as plain text.
+- Text written by users could try to give the model instructions. The model is told to ignore them, which lowers the risk but cannot remove it. The assistant cannot change data by itself: a suggested task change does nothing until the member confirms the card, and answers are shown as plain text.
 - The folder `ai-service/data/` contains copies of workspace text. Protect and back it up like the database. It is not committed to git.
 
 ## Limitations
