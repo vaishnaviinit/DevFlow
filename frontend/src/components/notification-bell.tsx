@@ -54,7 +54,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       return;
     }
     router.push(
-      item.type === "MENTION" ? `/dashboard/chat/${item.workspaceId}` : `/dashboard/projects/${item.projectId}`
+      item.type === "MENTION" ? `/dashboard/chat/${item.workspaceId}${item.channelId ? `/${item.channelId}` : ""}` : `/dashboard/projects/${item.projectId}`
     );
   };
 

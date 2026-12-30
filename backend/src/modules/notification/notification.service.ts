@@ -1,6 +1,7 @@
 import { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { sendToUser } from "../../realtime/emit";
+import { audience, unreadByChannel } from "../chat/channel.service";
 import { emailNotification } from "./notification.email";
 import { pushNotification } from "./notification.push";
 
@@ -25,6 +26,7 @@ interface NewNotification {
   projectId?: string;
   boardId?: string;
   commentId?: string;
+  channelId?: string;
 }
 
 const create = async (userIds: string[], data: NewNotification) => {
@@ -79,15 +81,20 @@ export const notifyCommentMentions = async (
 export const notifyMentions = async (message: {
   id: string;
   workspaceId: string;
+  channelId: string | null;
   senderId: string;
   body: string;
 }) => {
-  await create(await mentionedIn(message.workspaceId, message.body), {
+  // naming someone who is not in a group must not show them its messages
+  const allowed = new Set(await audience(message.workspaceId, message.channelId));
+  const mentioned = await mentionedIn(message.workspaceId, message.body);
+  await create(mentioned.filter((id) => allowed.has(id)), {
     type: "MENTION",
     actorId: message.senderId,
     workspaceId: message.workspaceId,
     preview: message.body,
     messageId: message.id,
+    channelId: message.channelId ?? undefined,
   });
 };
 
@@ -132,6 +139,7 @@ export const getNotifications = async (userId: string) =>
       projectId: true,
       boardId: true,
       commentId: true,
+      channelId: true,
       actor: { select: { name: true } },
       workspace: { select: { name: true } },
     },
@@ -141,20 +149,24 @@ export const getNotifications = async (userId: string) =>
 export const getUnreadCounts = async (userId: string) => {
   const memberships = await prisma.workspaceMember.findMany({
     where: { userId, workspace: { deletedAt: null } },
-    select: { workspaceId: true, lastReadAt: true },
+    select: { workspaceId: true, lastReadAt: true, joinedAt: true },
   });
 
   const chat: Record<string, number> = {};
   await Promise.all(
-    memberships.map(async ({ workspaceId, lastReadAt }) => {
-      chat[workspaceId] = await prisma.message.count({
+    memberships.map(async ({ workspaceId, lastReadAt, joinedAt }) => {
+      const general = await prisma.message.count({
         where: {
           workspaceId,
+          channelId: null,
           createdAt: { gt: lastReadAt },
           senderId: { not: userId },
           deletedAt: null,
         },
       });
+      // the badge counts General and every channel you can see
+      const channels = Object.values(await unreadByChannel(workspaceId, userId, joinedAt));
+      chat[workspaceId] = channels.reduce((sum, count) => sum + count, general);
     })
   );
 
@@ -188,16 +200,22 @@ export const markRead = async (userId: string, id?: string) => {
 };
 
 // opening a chat reads its messages, and the mentions in it
-export const markChatRead = async (userId: string, workspaceId: string) => {
+export const markChatRead = async (userId: string, workspaceId: string, channelId: string | null) => {
   const now = new Date();
   await prisma.$transaction([
-    prisma.workspaceMember.update({
-      where: { workspaceId_userId: { workspaceId, userId } },
-      data: { lastReadAt: now },
-    }),
+    channelId
+      ? prisma.channelMember.upsert({
+          where: { channelId_userId: { channelId, userId } },
+          create: { channelId, userId, lastReadAt: now },
+          update: { lastReadAt: now },
+        })
+      : prisma.workspaceMember.update({
+          where: { workspaceId_userId: { workspaceId, userId } },
+          data: { lastReadAt: now },
+        }),
     prisma.notification.updateMany({
       // not the ones from whiteboard comments
-      where: { userId, workspaceId, type: "MENTION", boardId: null, readAt: null },
+      where: { userId, workspaceId, type: "MENTION", boardId: null, channelId, readAt: null },
       data: { readAt: now },
     }),
   ]);

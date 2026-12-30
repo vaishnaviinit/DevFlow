@@ -235,6 +235,12 @@ enum TaskPriority {
 
 `BoardComment` holds whiteboard comments. A thread is a comment with no `parentId`, and replies point to it. `Notification.boardId` and `commentId` are set when a comment mentions someone.
 
+`Channel` is an extra chat in a workspace, either public or a private group. `Message.channelId` points to it, and is empty for the General chat. `ChannelMember` lists who is in a group, and records how far each person has read in any channel. `Notification.channelId` is set for a mention in one. See [chat.md](chat.md#channels-and-group-conversations).
+
+`Whiteboard.timerEndsAt`, `votesPerPerson`, and `votingOpen` hold the shared timer and the current vote, and `BoardVote` counts each person's votes on each item. See [whiteboard.md](whiteboard.md#timer-and-voting).
+
+`Project.githubCloseIssues` and `GithubConnection.canWrite` control writing to GitHub. See [github.md](github.md#writing-to-github).
+
 ---
 
 ## Entity Relationship Diagram (Current)

@@ -85,6 +85,16 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
     }
   };
 
+  const setCloseIssues = async (closeIssues: boolean) => {
+    setError("");
+    try {
+      await api(`/projects/${projectId}/github/options`, { method: "PUT", body: { closeIssues } });
+      load();
+    } catch (err) {
+      setError((err as ApiError).message);
+    }
+  };
+
   return (
     <div className="min-h-screen">
       <AppNav />
@@ -135,6 +145,23 @@ export function ProjectGithub({ projectId }: { projectId: string }) {
                     repo={project.githubRepo}
                     version={githubVersion}
                   />
+                )}
+                {canManage && (
+                  <label className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={project.githubCloseIssues}
+                      onChange={(e) => setCloseIssues(e.target.checked)}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="font-semibold">Close issues from the board</span>
+                      <span className="block text-muted">
+                        Moving a task to Done closes its GitHub issue, moving it back opens it again. It is done
+                        with the GitHub account of the person who moves the task.
+                      </span>
+                    </span>
+                  </label>
                 )}
                 <RepoData
                   // start fresh when the repository changes

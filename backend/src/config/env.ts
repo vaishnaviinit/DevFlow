@@ -43,6 +43,12 @@ const envSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
+  // how much all files of one workspace may take together
+  STORAGE_LIMIT_MB: z.coerce.number().positive().default(200),
+  // virus scanning with ClamAV (clamd). Off while CLAMAV_HOST is empty.
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
+
   // from your GitHub OAuth app. Without these, GitHub features are switched off.
   // push notifications. Make the key pair once: npx web-push generate-vapid-keys
   VAPID_PUBLIC_KEY: z.string().optional(),

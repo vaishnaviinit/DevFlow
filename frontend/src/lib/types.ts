@@ -33,6 +33,7 @@ export interface Member {
 export interface ChatMessage {
   id: string;
   workspaceId: string;
+  channelId: string | null; // null is the General chat
   clientId: string;
   body: string;
   createdAt: string;
@@ -43,8 +44,18 @@ export interface ChatMessage {
 }
 
 // a private message between two members
-export interface DirectMessage extends ChatMessage {
+export interface DirectMessage extends Omit<ChatMessage, "channelId"> {
   recipientId: string;
+}
+
+// an extra channel, or a private group conversation
+export interface Channel {
+  id: string;
+  name: string;
+  isPrivate: boolean;
+  createdBy: string;
+  memberIds: string[]; // only filled for a group
+  unread: number;
 }
 
 // one person in the direct messages list
@@ -96,6 +107,7 @@ export interface AppNotification {
   projectId: string | null;
   boardId: string | null; // set for a mention in a whiteboard comment
   commentId: string | null;
+  channelId: string | null;
   actor: { name: string };
   workspace: { name: string };
 }
@@ -118,6 +130,7 @@ export interface Project {
   color: string | null;
   workspaceId: string;
   githubRepo: string | null;
+  githubCloseIssues: boolean;
 }
 
 export interface Task {
@@ -135,7 +148,7 @@ export interface Task {
 
 export interface GithubStatus {
   configured: boolean;
-  connection: { login: string; includesPrivate: boolean } | null;
+  connection: { login: string; includesPrivate: boolean; canWrite: boolean } | null;
 }
 
 export interface GithubItem {

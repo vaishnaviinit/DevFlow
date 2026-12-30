@@ -9,6 +9,7 @@ self.addEventListener("push", (event) => {
       if (windows.some((w) => w.focused)) return;
       return self.registration.showNotification(message.title || "DevFlow", {
         body: message.body,
+        icon: "/icon-192.png",
         tag: message.tag,
         renotify: Boolean(message.tag),
         data: { url: message.url },

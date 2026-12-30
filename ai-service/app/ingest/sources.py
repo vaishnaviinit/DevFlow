@@ -1,6 +1,7 @@
 """Everything in a workspace that the assistant may read.
 
 The rule: only show what every member of the workspace can already see.
+So group conversations (private channels) are never read.
 Deleted items and files that were uploaded but never sent are left out.
 """
 
@@ -98,10 +99,13 @@ def _tasks(workspace_id):
 def _chat(workspace_id):
     rows = db.query(
         """
-        SELECT m.id, m.body, m."createdAt" AS at, u.name
+        SELECT m.id, m.body, m."createdAt" AS at, u.name,
+               c.id AS channel_id, c.name AS channel
         FROM "Message" m JOIN "User" u ON u.id = m."senderId"
+        LEFT JOIN "Channel" c ON c.id = m."channelId"
         WHERE m."workspaceId" = %s AND m."deletedAt" IS NULL AND m.body <> ''
-        ORDER BY m."createdAt", m.id
+          AND (m."channelId" IS NULL OR c."isPrivate" = false)
+        ORDER BY c.id NULLS FIRST, m."createdAt", m.id
         """,
         workspace_id,
     )
@@ -110,6 +114,7 @@ def _chat(workspace_id):
         group = groups[-1] if groups else None
         if (
             group is None
+            or row["channel_id"] != group[-1]["channel_id"]
             or row["at"] - group[-1]["at"] > CHAT_GAP
             or len(group) >= CHAT_MAX_MESSAGES
         ):
@@ -119,11 +124,13 @@ def _chat(workspace_id):
 
     for group in groups:
         text = "\n".join(f"[{m['at']:%Y-%m-%d %H:%M} UTC] {m['name']}: {m['body']}" for m in group)
+        channel, channel_id = group[0]["channel"], group[0]["channel_id"]
+        where = f" in #{channel}" if channel else ""
         yield _text_source(
             f"chat:{group[0]['id']}",
             "chat",
-            f"Chat on {group[0]['at']:%d %b %Y}",
-            f"/dashboard/chat/{workspace_id}",
+            f"Chat{where} on {group[0]['at']:%d %b %Y}",
+            f"/dashboard/chat/{workspace_id}" + (f"/{channel_id}" if channel_id else ""),
             text,
         )
 
@@ -162,9 +169,10 @@ def _documents(workspace_id):
         SELECT a.id, a."fileName" AS name, a."storageKey" AS key, a."boardId" AS board
         FROM "Attachment" a
         LEFT JOIN "Message" m ON m.id = a."messageId"
+        LEFT JOIN "Channel" c ON c.id = m."channelId"
         LEFT JOIN "Whiteboard" w ON w.id = a."boardId"
         WHERE a."workspaceId" = %s AND a.kind = 'DOCUMENT'
-          AND ((a."messageId" IS NOT NULL AND m."deletedAt" IS NULL)
+          AND ((a."messageId" IS NOT NULL AND m."deletedAt" IS NULL AND c."isPrivate" IS NOT TRUE)
                OR (a."boardId" IS NOT NULL AND w."deletedAt" IS NULL))
         """,
         workspace_id,

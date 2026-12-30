@@ -15,6 +15,10 @@ export const upload = asyncHandler(async (req: WorkspaceRequest, res: Response) 
   sendSuccess(res, { attachment }, 201);
 });
 
+export const usage = asyncHandler(async (req: WorkspaceRequest, res: Response) => {
+  sendSuccess(res, await fileService.getUsage(req.workspace!.id));
+});
+
 export const download = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { fileId } = req.params as Record<string, string>;
   const { file, data } = await fileService.getDownload(fileId, req.user!.id);

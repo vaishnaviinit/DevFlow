@@ -2,10 +2,16 @@ import { api } from "./api";
 
 // Turning push notifications on and off for this browser.
 
-export type PushState = "unsupported" | "not-configured" | "blocked" | "off" | "on";
+export type PushState = "unsupported" | "install-first" | "not-configured" | "blocked" | "off" | "on";
 
 const supported = () =>
   "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+// An iPhone or iPad offers push only to a website added to the home screen.
+// (A new iPad calls itself a Mac, but has a touch screen.)
+const isApplePhone = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 // the browser wants the server's key as bytes
 const toBytes = (base64: string) => {
@@ -19,7 +25,10 @@ const current = async () => {
 };
 
 export const getPushState = async (): Promise<PushState> => {
-  if (!supported()) return "unsupported";
+  if (!supported()) {
+    const installed = window.matchMedia("(display-mode: standalone)").matches;
+    return isApplePhone() && !installed ? "install-first" : "unsupported";
+  }
   const { publicKey } = await api<{ publicKey: string | null }>("/push/key");
   if (!publicKey) return "not-configured";
   if (Notification.permission === "denied") return "blocked";

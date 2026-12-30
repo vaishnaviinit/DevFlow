@@ -35,9 +35,10 @@ def shared_documents(workspace_id: str) -> list[dict]:
         SELECT a.id, a."fileName" AS name, a."createdAt" AS at
         FROM "Attachment" a
         LEFT JOIN "Message" m ON m.id = a."messageId"
+        LEFT JOIN "Channel" c ON c.id = m."channelId"
         LEFT JOIN "Whiteboard" w ON w.id = a."boardId"
         WHERE a."workspaceId" = %s AND a.kind = 'DOCUMENT'
-          AND ((a."messageId" IS NOT NULL AND m."deletedAt" IS NULL)
+          AND ((a."messageId" IS NOT NULL AND m."deletedAt" IS NULL AND c."isPrivate" IS NOT TRUE)
                OR (a."boardId" IS NOT NULL AND w."deletedAt" IS NULL))
         ORDER BY a."createdAt" DESC
         """,

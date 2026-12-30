@@ -11,7 +11,10 @@ import { CommentsPanel } from "./comments-panel";
 import { newGroups } from "./groups";
 import { useComments, type CommentSpot } from "./use-comments";
 import { exportPng, exportSvg } from "./export";
-import { boundsOf, hasPoints, linePoints, normalize, union, type Box } from "./geometry";
+import { boundsOf, centre, hasPoints, linePoints, normalize, rotateData, union, type Box } from "./geometry";
+import { TimerChip, TimerMenu, VoteBadge, VoteMenu, VotingCard } from "./facilitation";
+import { Minimap } from "./minimap";
+import { useFacilitation } from "./use-facilitation";
 import { StylePanel } from "./style-panel";
 import { ICON_DRAG, IconLibrary } from "./icon-library";
 import { iconById } from "./icons";
@@ -31,6 +34,8 @@ const colorOf = (id: string) => peerColors[[...id].reduce((sum, c) => sum + c.ch
 const panel = "rounded-2xl border border-line bg-card shadow-lg";
 const small = "cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold hover:bg-line/60";
 
+const votable = ["sticky", "rect", "ellipse", "diamond", "text", "icon", "image"];
+
 export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId: string }) {
   const board = useBoard(boardId);
   const images = useImages(board.elements);
@@ -48,6 +53,11 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   const content = useRef<SVGGElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const clipboard = useRef<ElementData[]>([]);
+
+  const [showMap, setShowMap] = useState(false);
+  const [screen, setScreen] = useState({ w: 0, h: 0 }); // size of the drawing area
+  const facilitation = useFacilitation(workspaceId, boardId);
+  const { voting, endsAt } = facilitation;
 
   const session = useSession();
   const comments = useComments(workspaceId, boardId);
@@ -189,6 +199,16 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
     const zoom = Math.min(1.5, Math.max(0.1, Math.min((width - 120) / (box.w || 1), (height - 200) / (box.h || 1))));
     setView({ zoom, x: width / 2 - (box.x + box.w / 2) * zoom, y: height / 2 - (box.y + box.h / 2) * zoom });
   };
+
+  // the map needs to know how much of the board fits on the screen
+  useEffect(() => {
+    const element = svg.current!;
+    const observer = new ResizeObserver(([entry]) =>
+      setScreen({ w: entry.contentRect.width, h: entry.contentRect.height })
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   // wheel: scroll to move, Ctrl + wheel (or pinch on a touchpad) to zoom
   useEffect(() => {
@@ -436,7 +456,25 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
   };
 
   const px = (value: number) => value / view.zoom; // stays the same size on screen
-  const handles: [string, number, number, string][] = selectionBox
+
+  // one turned shape gets a turned frame around it
+  const turned = selected.length === 1 && !hasPoints(selected[0].data.type) ? selected[0] : null;
+  const angle = turned?.data.angle ?? 0;
+  const outline = turned && angle ? normalize(turned.data) : selectionBox;
+  // frames stay upright
+  const rotatable = selected.filter((e) => e.data.type !== "frame");
+
+  const rotate = (degrees: number) => {
+    const box = union(rotatable.map((e) => boundsOf(e, shown)))!;
+    const around: [number, number] = [box.x + box.w / 2, box.y + box.h / 2];
+    board.commit(
+      rotatable.map((e) => ({
+        id: e.id,
+        data: rotateData(e.data, rotatable.length === 1 && !hasPoints(e.data.type) ? centre(e.data) : around, degrees),
+      }))
+    );
+  };
+  const handles: [string, number, number, string][] = outline
     ? [
         ["nw", 0, 0, "nwse-resize"],
         ["n", 0.5, 0, "ns-resize"],
@@ -518,16 +556,16 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
             })
           )}
 
-          {selectionBox && !typing && (
-            <g>
-              <rect x={selectionBox.x} y={selectionBox.y} width={selectionBox.w} height={selectionBox.h} fill="none" stroke="#1f6b47" strokeWidth={px(1.2)} strokeDasharray={`${px(5)} ${px(3)}`} pointerEvents="none" />
+          {outline && !typing && (
+            <g transform={turned && angle ? `rotate(${angle} ${centre(turned.data).join(" ")})` : undefined}>
+              <rect x={outline.x} y={outline.y} width={outline.w} height={outline.h} fill="none" stroke="#1f6b47" strokeWidth={px(1.2)} strokeDasharray={`${px(5)} ${px(3)}`} pointerEvents="none" />
               {!locked && !oneLine &&
                 handles.map(([name, fx, fy, pointer]) => (
                   <rect
                     key={name}
                     data-handle={name}
-                    x={selectionBox.x + selectionBox.w * fx - px(5)}
-                    y={selectionBox.y + selectionBox.h * fy - px(5)}
+                    x={outline.x + outline.w * fx - px(5)}
+                    y={outline.y + outline.h * fy - px(5)}
                     width={px(10)}
                     height={px(10)}
                     fill="#fff"
@@ -536,6 +574,13 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
                     style={{ cursor: pointer }}
                   />
                 ))}
+              {/* the round handle above turns it */}
+              {!locked && !oneLine && rotatable.length > 0 && (
+                <>
+                  <line x1={outline.x + outline.w / 2} y1={outline.y} x2={outline.x + outline.w / 2} y2={outline.y - px(24)} stroke="#1f6b47" strokeWidth={px(1.2)} pointerEvents="none" />
+                  <circle data-handle="rotate" cx={outline.x + outline.w / 2} cy={outline.y - px(24)} r={px(6)} fill="#fff" stroke="#1f6b47" strokeWidth={px(1.5)} style={{ cursor: "grab" }} />
+                </>
+              )}
               {!locked && oneLine &&
                 [linePoints(oneLine.data, shown)[0], linePoints(oneLine.data, shown).at(-1)!].map(([x, y], i) => (
                   <circle key={i} data-handle={`p${i}`} cx={x} cy={y} r={px(6)} fill="#fff" stroke="#1f6b47" strokeWidth={px(2)} style={{ cursor: "move" }} />
@@ -566,9 +611,26 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
             width: Math.max(140, normalize(typed.data).w * view.zoom),
             height: Math.max(40, normalize(typed.data).h * view.zoom),
             fontSize: Math.max(12, typed.data.fontSize * view.zoom),
+            transform: typed.data.angle ? `rotate(${typed.data.angle}deg)` : undefined,
           }}
         />
       )}
+
+      {voting &&
+        list
+          .filter((e) => votable.includes(e.data.type))
+          .map((e) => {
+            const box = boundsOf(e, shown);
+            return (
+              <VoteBadge
+                key={e.id}
+                id={e.id}
+                voting={voting}
+                style={{ left: view.x + (box.x + box.w) * view.zoom, top: view.y + (box.y + box.h) * view.zoom }}
+                onVote={(delta) => facilitation.vote(e.id, delta)}
+              />
+            );
+          })}
 
       {/* comment pins. Resolved ones show only while you read them */}
       {threads.map((thread, i) => {
@@ -653,16 +715,35 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               <button onClick={() => download("svg")} className={`block w-full text-left ${small}`}>SVG file</button>
             </div>
           </details>
+          {canEdit && <TimerMenu onStart={facilitation.setTimer} />}
+          {board.board?.manages && !voting?.open && <VoteMenu onStart={facilitation.startVoting} />}
+          <button onClick={() => setShowMap(!showMap)} aria-pressed={showMap} className={`${small} aria-pressed:bg-line`}>Map</button>
           <button onClick={() => setShowGrid(!showGrid)} aria-pressed={showGrid} className={`${small} aria-pressed:bg-line`}>Grid</button>
           <button onClick={() => setGridSnap(!gridSnap)} aria-pressed={gridSnap} className={`${small} aria-pressed:bg-forest aria-pressed:text-white`}>Snap</button>
         </div>
       </header>
 
-      {board.error && (
-        <div className="absolute left-1/2 top-20 z-10 w-80 -translate-x-1/2 rounded-xl bg-card">
-          <ErrorNote>{board.error}</ErrorNote>
-        </div>
-      )}
+      <div className="pointer-events-none absolute inset-x-3 top-20 z-10 flex flex-col items-center gap-2 *:pointer-events-auto">
+        {(board.error || facilitation.error) && (
+          <div className="w-80 max-w-full rounded-xl bg-card">
+            <ErrorNote>{board.error || facilitation.error}</ErrorNote>
+          </div>
+        )}
+        {endsAt !== null && (
+          // the key starts it fresh for every new countdown
+          <TimerChip key={endsAt} endsAt={endsAt} canEdit={canEdit} onStop={() => facilitation.setTimer(0)} />
+        )}
+        {voting && (
+          <VotingCard
+            voting={voting}
+            items={list}
+            manages={board.board?.manages ?? false}
+            onEnd={facilitation.endVoting}
+            onClear={facilitation.clearVoting}
+            onShow={(e) => fit(boundsOf(e, shown))}
+          />
+        )}
+      </div>
 
       {/* settings for the selection, or for the drawing tool you picked.
           On phones it is shorter, so the board stays visible. */}
@@ -674,6 +755,10 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               <button onClick={() => (copy(), insert(clipboard.current, 24))} className={small}>Duplicate</button>
               <button onClick={() => reorder(true)} className={small}>To front</button>
               <button onClick={() => reorder(false)} className={small}>To back</button>
+              {!locked && rotatable.length > 0 && <button onClick={() => rotate(90)} className={small}>Rotate 90&deg;</button>}
+              {!locked && selected.some((e) => e.data.angle) && (
+                <button onClick={() => change((d) => ({ ...d, angle: undefined }))} className={small}>Straighten</button>
+              )}
               <button onClick={() => change((d) => ({ ...d, locked: !locked }))} className={small}>{locked ? "Unlock" : "Lock"}</button>
               {canGroup && <button onClick={group} title="Ctrl+G" className={small}>Group</button>}
               {canUngroup && <button onClick={ungroup} title="Ctrl+Shift+G" className={small}>Ungroup</button>}
@@ -706,6 +791,18 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
           <Button variant="soft" onClick={() => fit()} title="Show everything (Shift+1)">Fit</Button>
         </div>
       </div>
+
+      {showMap && screen.w > 0 && (
+        <div className="absolute bottom-20 right-3 z-10">
+          <Minimap
+            list={list}
+            elements={shown}
+            view={view}
+            screen={screen}
+            onMove={(x, y) => setView((v) => ({ ...v, x: screen.w / 2 - x * v.zoom, y: screen.h / 2 - y * v.zoom }))}
+          />
+        </div>
+      )}
 
       {showComments && session && (
         <CommentsPanel

@@ -197,6 +197,8 @@ const deleteMembership = async ({ id, workspaceId, userId }: WorkspaceMember) =>
       where: { assigneeId: userId, project: { workspaceId } },
       data: { assigneeId: null },
     }),
+    // out of every group too, so inviting them again does not give them back
+    prisma.channelMember.deleteMany({ where: { userId, channel: { workspaceId } } }),
     prisma.workspaceMember.delete({ where: { id } }),
   ]);
 };

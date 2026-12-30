@@ -3,7 +3,7 @@ import { prisma } from "../../config/prisma";
 import { BadRequest, Conflict, Forbidden, NotFound } from "../../utils/app-error";
 import { attachmentSelect, deleteFilesOfMessage } from "../file/file.service";
 import { notifyMentions, removeNotifications } from "../notification/notification.service";
-import { loadMembership } from "../workspace/workspace.service";
+import { accessChat } from "./channel.service";
 import type { SendInput } from "./chat.validation";
 
 // Every function checks membership itself, because socket events do not go
@@ -14,6 +14,7 @@ const PAGE_SIZE = 30;
 const messageSelect = {
   id: true,
   workspaceId: true,
+  channelId: true,
   clientId: true,
   body: true,
   createdAt: true,
@@ -29,9 +30,15 @@ const hideDeleted = <T extends { body: string; deletedAt: Date | null; attachmen
 ) => (message.deletedAt ? { ...message, body: "", attachments: [] } : message);
 
 // Newest page first. "before" is the id of the oldest message you already have.
-export const getMessages = async (workspaceId: string, before?: string) => {
+export const getMessages = async (
+  workspaceId: string,
+  userId: string,
+  channelId: string | null,
+  before?: string
+) => {
+  await accessChat(workspaceId, userId, channelId);
   const rows = await prisma.message.findMany({
-    where: { workspaceId },
+    where: { workspaceId, channelId },
     select: messageSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1, // one extra tells us if there are older ones
@@ -45,7 +52,7 @@ export const getMessages = async (workspaceId: string, before?: string) => {
 };
 
 export const createMessage = async (userId: string, input: SendInput) => {
-  await loadMembership(input.workspaceId, userId);
+  await accessChat(input.workspaceId, userId, input.channelId);
 
   try {
     // the message and its files are saved together or not at all
@@ -53,6 +60,7 @@ export const createMessage = async (userId: string, input: SendInput) => {
       const { id } = await tx.message.create({
         data: {
           workspaceId: input.workspaceId,
+          channelId: input.channelId,
           senderId: userId,
           clientId: input.clientId,
           body: input.body,
@@ -66,6 +74,7 @@ export const createMessage = async (userId: string, input: SendInput) => {
           uploaderId: userId,
           workspaceId: input.workspaceId,
           messageId: null,
+          boardId: null,
           directMessageId: null,
         },
         data: { messageId: id },
@@ -89,7 +98,7 @@ export const createMessage = async (userId: string, input: SendInput) => {
         where: { senderId_clientId: { senderId: userId, clientId: input.clientId } },
         select: messageSelect,
       });
-      if (existing.workspaceId !== input.workspaceId) {
+      if (existing.workspaceId !== input.workspaceId || existing.channelId !== input.channelId) {
         throw Conflict("This message id was already used");
       }
       return hideDeleted(existing);
@@ -106,7 +115,8 @@ const findMessage = async (userId: string, messageId: string) => {
   if (!message) {
     throw NotFound("Message not found");
   }
-  const { membership } = await loadMembership(message.workspaceId, userId);
+  // also stops someone who left a group from changing what they wrote there
+  const { membership } = await accessChat(message.workspaceId, userId, message.channelId);
   return { message, role: membership.role };
 };
 

@@ -31,7 +31,7 @@ export function MessageItem({
   onEdit,
   onDelete,
 }: {
-  message: ChatMessage;
+  message: Omit<ChatMessage, "channelId">;
   showName: boolean; // false when the same person wrote the line above
   myId: string;
   myUsername: string;

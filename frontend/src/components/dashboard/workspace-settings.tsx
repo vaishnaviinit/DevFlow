@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { Member, Workspace } from "@/lib/types";
 import { Button, ErrorNote, Field, Modal } from "../ui";
+import { sizeText } from "../chat/attachment-view";
 
 // Rename, transfer, leave or delete a workspace.
 // What you see depends on your role.
@@ -29,6 +30,7 @@ export function WorkspaceSettings({
   const [newOwner, setNewOwner] = useState("");
   const [confirm, setConfirm] = useState(""); // which button was clicked once
   const [typedName, setTypedName] = useState("");
+  const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null);
 
   const isOwner = workspace.role === "OWNER";
   const canEdit = workspace.role !== "MEMBER";
@@ -38,6 +40,9 @@ export function WorkspaceSettings({
     api<{ members: Member[] }>(`/workspaces/${workspace.id}/members`)
       .then((data) => setMembers(data.members.filter((m) => m.role !== "OWNER")))
       .catch((err: ApiError) => setError(err.message));
+    api<{ used: number; limit: number }>(`/workspaces/${workspace.id}/files/usage`)
+      .then(setUsage)
+      .catch(() => undefined); // the settings still work without it
   }, [workspace.id]);
 
   const run = async (action: () => Promise<unknown>, after: () => void) => {
@@ -75,6 +80,21 @@ export function WorkspaceSettings({
           <Field label="Description" name="description" defaultValue={workspace.description ?? ""} maxLength={500} />
           <Button type="submit" disabled={busy}>Save changes</Button>
         </form>
+      )}
+
+      {usage && (
+        <div className={canEdit ? section : "mb-4"}>
+          <h3 className="text-sm font-semibold">File storage</h3>
+          <progress
+            value={Math.min(usage.used, usage.limit)}
+            max={usage.limit}
+            aria-label="File space used"
+            className="mt-2 h-2 w-full accent-forest"
+          />
+          <p className="text-xs text-muted">
+            {sizeText(usage.used)} of {sizeText(usage.limit)} used. Deleting a message also deletes its files.
+          </p>
+        </div>
       )}
 
       {isOwner ? (

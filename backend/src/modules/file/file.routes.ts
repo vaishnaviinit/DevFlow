@@ -30,6 +30,8 @@ uploadRoutes.post(
   file.upload
 );
 
+uploadRoutes.get("/usage", authenticate, authorize(), file.usage);
+
 // Mounted at /api/files
 export const downloadRoutes = Router();
 downloadRoutes.get("/:fileId", authenticate, file.download);

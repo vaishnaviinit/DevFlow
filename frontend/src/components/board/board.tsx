@@ -204,6 +204,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
             {open && (
               <TaskDialog
                 projectId={projectId}
+                repo={data.project.githubRepo}
                 task={open.task}
                 startStatus={open.status}
                 members={data.members}

@@ -1,6 +1,6 @@
 # Chat Module
 
-> Real-time team chat (one channel per workspace) and private messages between two members.
+> Real-time team chat with channels and group conversations, and private messages between two members.
 > Related: [realtime.md](realtime.md) · [workspace.md](workspace.md) · [database.md](database.md)
 
 ---
@@ -14,13 +14,45 @@
 
 Images, documents, and voice notes are described in [files.md](files.md), and unread counts in [notifications.md](notifications.md).
 
-Not built: extra channels and group conversations.
+---
+
+## Channels and Group Conversations
+
+Every workspace has the **General** chat. Members can add two other kinds from the list beside the chat.
+
+| | Channel | Group conversation |
+|---|---|---|
+| Who can read and write | Every workspace member | Only the people in it |
+| Who can create | Any member | Any member, with at least one other person |
+| Rename | Creator, owner, or admin | Anyone in the group |
+| Add people | Not needed | Anyone in the group |
+| Remove people | Not possible | The creator; everyone can leave |
+| Delete | Creator, owner, or admin | The creator |
+
+Owners and admins have no access to a group they are not in. A group's messages and files are also hidden from file downloads, mention notifications, unread counts, and the AI assistant. The assistant does read public channels.
+
+- People added to a group can read its earlier messages.
+- Deleting a channel or group removes its messages, files, and notifications. A group with nobody left is deleted.
+- A person who is removed from the workspace is removed from all its groups.
+- Channel names are unique, and `General` is reserved. Group names are not checked, so that an error cannot reveal that a hidden group exists.
+- A mention in a group notifies only people who are in it.
+
+Each screen has its own address: `/dashboard/chat/<workspace id>/<channel id>`.
+
+| Method | Path under `/api/workspaces/:id/channels` | Body |
+|---|---|---|
+| `GET` | `/` | |
+| `POST` | `/` | `name`, `isPrivate`, `memberIds` |
+| `PATCH` | `/:channelId` | `name` |
+| `DELETE` | `/:channelId` | |
+| `POST` | `/:channelId/members` | `userIds` |
+| `DELETE` | `/:channelId/members/:userId` | |
 
 ---
 
 ## History (HTTP)
 
-`GET /api/workspaces/:id/messages?before=<messageId>` returns `{ messages, hasMore }`, oldest first. Members only. Deleted messages are returned with an empty `body` and a `deletedAt` value.
+`GET /api/workspaces/:id/messages?channel=<channelId>&before=<messageId>` returns `{ messages, hasMore }`, oldest first. Without `channel` it means General. Members only. Deleted messages are returned with an empty `body` and a `deletedAt` value.
 
 ---
 
@@ -30,17 +62,17 @@ Every client event is answered with `{ "ok": true, "data": ... }` or `{ "ok": fa
 
 | Client sends | Payload |
 |---|---|
-| `chat:send` | `workspaceId`, `clientId`, `body` (1 to 2000 characters) |
+| `chat:send` | `workspaceId`, `channelId` (`null` for General), `clientId`, `body` (1 to 2000 characters) |
 | `chat:edit` | `messageId`, `body` |
 | `chat:delete` | `messageId` |
-| `chat:typing` | `workspaceId`, `isTyping` |
+| `chat:typing` | `workspaceId`, `channelId`, `isTyping` |
 | `presence:get` | `workspaceId` |
 
 | Server sends | Payload |
 |---|---|
 | `chat:message` | The new message |
 | `chat:updated` | The edited or deleted message |
-| `chat:typing` | `workspaceId`, `userId`, `isTyping` |
+| `chat:typing` | `workspaceId`, `channelId`, `userId`, `isTyping` |
 | `presence` | `workspaceId`, `userIds` online |
 
 ---
@@ -97,6 +129,7 @@ Every user has a unique `username`: 3 to 20 lowercase letters, numbers, or `_`, 
 |---|---|
 | `backend/src/modules/chat/chat.socket.ts` | Socket events, presence, rate limit |
 | `backend/src/modules/chat/chat.service.ts` | Permissions and database work |
+| `backend/src/modules/chat/channel.service.ts` | Channels, groups, and who may see them |
 | `frontend/src/components/chat/use-chat.ts` | Client chat state |
 | `frontend/src/components/chat/chat.tsx` | Chat screen |
 | `backend/src/modules/direct/direct.service.ts` | Private messages and their permissions |

@@ -69,7 +69,11 @@ Bigger features that build on the core.
 - [ ] Redis for caching, shared rate limiting, and socket scaling
 - [x] Whiteboard comments and grouping
 - [x] GitHub webhooks
-- [x] Push notifications
+- [x] Push notifications, on computers and phones
+- [x] Chat channels and group conversations
+- [x] Whiteboard voting, timer, rotation, and minimap
+- [x] Virus scanning and a storage limit per workspace
+- [x] GitHub issues created, closed, and reopened from tasks
 - [ ] Background workers for email, GitHub sync, and notifications
 
 ---
@@ -80,7 +84,7 @@ Larger efforts, taken on after the core platform is solid.
 
 - [ ] AI assistant: actions (create and update tasks), OCR, and background indexing
 - [ ] Video meetings (WebRTC)
-- [ ] Object storage for file uploads
+- [x] Object storage for file uploads
 - [ ] Horizontal scaling: multiple instances, read replicas, queues
 - [ ] Automated tests and a CI pipeline
 - [ ] Containerised deployment (Docker) and staging environment
@@ -100,7 +104,7 @@ The order above follows the scaling and design plan rather than jumping ahead:
 ## Developer Notes
 
 - This roadmap is a living document; update it as items move between stages.
-- The next items are deployment and object storage for files.
+- The next items are automated tests and deployment.
 - For the reasoning and detail behind each planned item, see [future-features.md](future-features.md).
 
 ---

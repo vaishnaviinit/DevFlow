@@ -18,7 +18,7 @@ You are never notified about your own actions. Editing a message does not create
 
 ## Unread Chat Counts
 
-`WorkspaceMember.lastReadAt` records when you last read a chat. Messages from others after that time are unread. Opening the chat on screen marks it read, along with its mention notifications.
+`WorkspaceMember.lastReadAt` records when you last read the General chat, and `ChannelMember.lastReadAt` does the same for each channel and group. Messages from others after that time are unread. Opening a chat on screen marks it read, along with its mention notifications. The badge on a workspace counts all of its chats that you can see.
 
 ---
 
@@ -72,7 +72,25 @@ Push notifications appear on the computer or phone even when DevFlow is closed. 
 
 Changing the keys invalidates existing subscriptions, so people must turn notifications off and on again. Delivery goes through the browser's own push service (Google, Mozilla, Apple, or Microsoft), which is free and needs no account. Only those services are accepted; `PUSH_ALLOWED_HOSTS` adds others.
 
-Browsers allow push on `https` sites and on `localhost`. On iPhone and iPad it works only for sites added to the home screen, which DevFlow does not yet support.
+Browsers allow push on `https` sites and on `localhost`.
+
+### Phones
+
+- **Android:** open DevFlow in Chrome and turn notifications on from the profile page.
+- **iPhone and iPad (iOS 16.4 or newer):** open DevFlow in Safari, tap **Share**, then **Add to Home Screen**. Open DevFlow from the new icon, log in, and turn notifications on from the profile page.
+
+A phone needs the site on a public `https` address.
+
+### Testing on a Phone
+
+A phone cannot reach `localhost`. In this mode the website passes `/api`, `/socket.io`, and `/ai` on to the local services, so that a single temporary address is enough.
+
+1. Start the backend (and the AI service, if wanted).
+2. Stop the website if it is running, then in `frontend/` run `npm run dev:phone`.
+3. In another terminal run `cloudflared tunnel --url http://localhost:3000`. Cloudflare's quick tunnel is free and needs no account or payment card.
+4. Open the printed `https://...trycloudflare.com` address on the phone.
+
+While the tunnel runs, anyone who has the address can reach your local DevFlow, so stop it (`Ctrl+C`) after testing. Signing in with Google or GitHub and the links in emails still point to `APP_URL`, so log in with email and password during this test. Very long AI answers may be cut off by the pass-through.
 
 ### Endpoints
 

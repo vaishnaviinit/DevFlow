@@ -1,4 +1,4 @@
-import { boundsOfPoints, linePoints, normalize, wrapText } from "./geometry";
+import { boundsOfPoints, centre, hasPoints, linePoints, normalize, wrapText } from "./geometry";
 import { Glyph } from "./icon-glyph";
 import { iconById } from "./icons";
 import type { BoardElement, Elements } from "./types";
@@ -150,7 +150,11 @@ export function ElementView({
   const labelled = ["rect", "ellipse", "diamond", "sticky", "text"].includes(d.type);
 
   return (
-    <g data-id={element.id} opacity={d.opacity}>
+    <g
+      data-id={element.id}
+      opacity={d.opacity}
+      transform={d.angle && !hasPoints(d.type) ? `rotate(${d.angle} ${centre(d).join(" ")})` : undefined}
+    >
       {body()}
       {labelled && (
         <Label

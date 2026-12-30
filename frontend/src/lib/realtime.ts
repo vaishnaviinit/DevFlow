@@ -20,7 +20,12 @@ const connect = () => {
   let retry: ReturnType<typeof setTimeout>;
 
   // a function, so every reconnect sends the newest token
-  const s = io(SERVER, { auth: (send) => send({ token: getSession()?.token }) });
+  // SERVER is empty when the website passes requests on (see next.config.ts).
+  // No slash at the end of "/socket.io", or that passing on would redirect.
+  const s = io(SERVER || window.location.origin, {
+    addTrailingSlash: false,
+    auth: (send) => send({ token: getSession()?.token }),
+  });
 
   s.on("changed", ({ workspaceId }: { workspaceId: string }) => tellEveryone(workspaceId));
 

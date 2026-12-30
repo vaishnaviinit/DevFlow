@@ -14,6 +14,7 @@ export const pushNotification = async (
     projectId?: string;
     boardId?: string;
     commentId?: string;
+    channelId?: string;
   }
 ) => {
   const actor = await prisma.user.findUnique({ where: { id: data.actorId }, select: { name: true } });
@@ -22,7 +23,7 @@ export const pushNotification = async (
   if (data.type === "MENTION") {
     url = data.boardId
       ? `/dashboard/boards/${data.workspaceId}/${data.boardId}#comment-${data.commentId}`
-      : `/dashboard/chat/${data.workspaceId}`;
+      : `/dashboard/chat/${data.workspaceId}${data.channelId ? `/${data.channelId}` : ""}`;
   }
 
   await sendPush(userIds, {

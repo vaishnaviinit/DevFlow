@@ -28,8 +28,51 @@ export const boundsOfPoints = (points: [number, number][]): Box => {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 };
 
+type Point = [number, number];
+
+// turn a point around another one, angle in degrees
+export const rotatePoint = ([x, y]: Point, [cx, cy]: Point, angle: number): Point => {
+  const rad = (angle * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos];
+};
+
+export const centre = (d: ElementData): Point => [d.x + d.w / 2, d.y + d.h / 2];
+
+// is the point on this shape, also when the shape is turned
+export const contains = (data: ElementData, point: Point) => {
+  const [x, y] = data.angle ? rotatePoint(point, centre(data), -data.angle) : point;
+  const b = normalize(data);
+  return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+};
+
+// keeps an angle between -180 and 180
+export const tidyAngle = (angle: number) => {
+  const turned = ((((angle + 180) % 360) + 360) % 360) - 180;
+  return Math.round(turned * 10) / 10 || undefined;
+};
+
+// Turns one thing around the point "around", for example the middle of a selection.
+export const rotateData = (data: ElementData, around: Point, angle: number): ElementData => {
+  if (hasPoints(data.type)) {
+    const turned = (data.points ?? []).map(([px, py]) => rotatePoint([data.x + px, data.y + py], around, angle));
+    const [x, y] = rotatePoint([data.x, data.y], around, angle);
+    const points = turned.map(([px, py]): Point => [px - x, py - y]);
+    const box = boundsOfPoints(points);
+    // turned away from the shapes it held on to
+    return { ...data, x, y, points, w: box.w, h: box.h, startId: undefined, endId: undefined };
+  }
+  const from = centre(data);
+  const to = rotatePoint(from, around, angle);
+  return { ...data, x: data.x + to[0] - from[0], y: data.y + to[1] - from[1], angle: tidyAngle((data.angle ?? 0) + angle) };
+};
+
 // Where the line from the middle of a shape to "toward" leaves the shape.
-const edgePoint = (shape: ElementData, toward: [number, number]): [number, number] => {
+const edgePoint = (shape: ElementData, target: [number, number]): [number, number] => {
+  // work it out as if the shape was upright, then turn the answer
+  const angle = shape.angle ?? 0;
+  const toward = angle ? rotatePoint(target, centre(shape), -angle) : target;
   const box = normalize(shape);
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
@@ -44,10 +87,9 @@ const edgePoint = (shape: ElementData, toward: [number, number]): [number, numbe
   else if (shape.type === "diamond") scale = 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
   else scale = Math.min(hw / Math.abs(dx || 1e-9), hh / Math.abs(dy || 1e-9));
 
-  return [cx + dx * scale, cy + dy * scale];
+  const point: [number, number] = [cx + dx * scale, cy + dy * scale];
+  return angle ? rotatePoint(point, centre(shape), angle) : point;
 };
-
-const centre = (d: ElementData): [number, number] => [d.x + d.w / 2, d.y + d.h / 2];
 
 // The points of a line in board coordinates. An arrow that holds on to shapes
 // is worked out from where those shapes are now, so it follows them.
@@ -69,10 +111,14 @@ export const linePoints = (data: ElementData, elements: Elements): [number, numb
   return result;
 };
 
-export const boundsOf = (element: BoardElement, elements: Elements): Box =>
-  hasPoints(element.data.type)
-    ? boundsOfPoints(linePoints(element.data, elements))
-    : normalize(element.data);
+export const boundsOf = ({ data }: BoardElement, elements: Elements): Box => {
+  if (hasPoints(data.type)) return boundsOfPoints(linePoints(data, elements));
+  const box = normalize(data);
+  if (!data.angle) return box;
+  // the upright box around the turned shape
+  const corners: Point[] = [[box.x, box.y], [box.x + box.w, box.y], [box.x, box.y + box.h], [box.x + box.w, box.y + box.h]];
+  return boundsOfPoints(corners.map((c) => rotatePoint(c, centre(data), data.angle!)));
+};
 
 // the box around several things
 export const union = (boxes: Box[]): Box | null => {
@@ -91,10 +137,17 @@ export const inside = (a: Box, b: Box) =>
 export const scaleData = (data: ElementData, from: Box, to: Box): ElementData => {
   const sx = from.w ? to.w / from.w : 1;
   const sy = from.h ? to.h / from.h : 1;
+  // a turned shape sticks out of its own box, so we move its middle instead
+  const x = data.angle
+    ? to.x + (data.x + data.w / 2 - from.x) * sx - (data.w * sx) / 2
+    : to.x + (data.x - from.x) * sx;
+  const y = data.angle
+    ? to.y + (data.y + data.h / 2 - from.y) * sy - (data.h * sy) / 2
+    : to.y + (data.y - from.y) * sy;
   return {
     ...data,
-    x: to.x + (data.x - from.x) * sx,
-    y: to.y + (data.y - from.y) * sy,
+    x,
+    y,
     w: data.w * sx,
     h: data.h * sy,
     points: data.points?.map(([px, py]) => [px * sx, py * sy]),

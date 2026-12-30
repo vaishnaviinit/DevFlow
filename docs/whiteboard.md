@@ -15,13 +15,13 @@
 - Undo and redo of your own changes.
 - Group items so that they move and resize together.
 - Comments pinned to the board or to an item, with replies and `@mentions`.
-- Pan and zoom, grid, snap to grid, fit to screen.
+- Pan and zoom, grid, snap to grid, fit to screen, and a minimap.
+- Rotation.
+- A shared timer and voting for workshops.
 - A searchable library of 149 developer icons (databases, servers, queues, clouds, languages, AI), added by click or drag. Arrows attach to them.
 - Templates: retrospective, kanban, flowchart, architecture, full stack app.
 - Export as PNG or SVG.
 - Live cursors, names, selection outlines, and drawing previews.
-
-Not built: voting, timers, rotation, and a minimap.
 
 ---
 
@@ -55,6 +55,45 @@ requests. Owners, admins, and the creator can always draw.
 Select two or more items and choose **Group**, or press `Ctrl+G`. Clicking any item of a group selects all of it, so moving, resizing, aligning, duplicating, erasing, and deleting apply to the whole group. **Ungroup** (`Ctrl+Shift+G`) separates them. Double-click an item with text to work on it alone.
 
 A group is a shared `groupId` on each item, so it is saved, synced, and undone like any other change. Groups are one level deep: grouping two groups merges them.
+
+---
+
+## Rotation
+
+Drag the round handle above a selection, or choose **Rotate 90°**. Hold Shift to turn in steps of 15 degrees. **Straighten** removes the turn. A single turned shape is resized along its own sides. Frames always stay upright. Arrows stay attached to the edge of a turned shape.
+
+The angle is stored on each item as `angle`, in degrees. Lines, arrows, and pen strokes have no angle; turning them moves their points.
+
+---
+
+## Minimap
+
+**Map** shows the whole board in the lower right corner. The outline is the part on screen. Click or drag on the map to move there.
+
+---
+
+## Timer and Voting
+
+**Timer** starts a countdown that everyone on the board sees. It survives a reload. Anyone who may draw can start or stop it. A short sound plays when it ends, if the browser allows sound.
+
+**Vote** starts a round, with 1, 3, 5, or 10 votes per person. Only the board's creator, an admin, or the owner can start, end, or clear a vote.
+
+- Every member who can open the board may vote, including view-only members.
+- Votes go on sticky notes, shapes, text, icons, and pictures. Several votes may go on one item.
+- While the vote is open, each person sees only their own votes and how many people have voted.
+- After **End vote**, everyone sees the totals and a ranked list.
+- Starting a new round removes the previous one.
+
+| Method | Path under `/api/workspaces/:id/boards/:boardId/session` | Body |
+|---|---|---|
+| `GET` | `/` | |
+| `PUT` | `/timer` | `seconds` (0 stops it, at most 7200) |
+| `POST` | `/voting` | `votesPerPerson` |
+| `POST` | `/voting/end` | |
+| `DELETE` | `/voting` | |
+| `POST` | `/votes` | `elementId`, `delta` (1 or -1) |
+
+The server sends `board:session` to people who have the board open, and their screens load the state again.
 
 ---
 
@@ -139,6 +178,8 @@ Limits: 5000 items per board (deleted items included), 1500 points per drawn lin
 | `use-gestures.ts` | Mouse and touch actions |
 | `groups.ts` | Picking and copying groups |
 | `use-comments.ts`, `comments-panel.tsx` | Comment threads |
+| `use-facilitation.ts`, `facilitation.tsx` | Timer and voting |
+| `minimap.tsx` | The map |
 | `editor.tsx` | The screen and keyboard shortcuts |
 | `icons.ts`, `icon-library.tsx`, `icon-glyph.tsx` | Icon catalog, search panel, drawing an icon |
 | `toolbar.tsx`, `style-panel.tsx`, `templates.ts`, `export.ts` | Tools, styles, templates, export |

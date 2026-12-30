@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
-import { AppError, BadRequest, Conflict } from "../../utils/app-error";
+import { AppError, BadRequest, Conflict, NotFound } from "../../utils/app-error";
 import { decrypt, encrypt } from "../../utils/secret-box";
 import {
   exchangeCode,
@@ -12,6 +12,7 @@ import {
   type GithubTokens,
 } from "./github.client";
 import { createTask } from "../task/task.service";
+import { logActivity } from "../activity/activity.service";
 
 export const isConfigured = () => Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
 
@@ -28,15 +29,16 @@ const ensureConfigured = () => {
 const sign = (text: string) =>
   createHmac("sha256", env.JWT_SECRET).update(`github-state:${text}`).digest("base64url");
 
-export const getAuthorizeUrl = (userId: string, includePrivate: boolean) => {
+export const getAuthorizeUrl = (userId: string, includePrivate: boolean, write: boolean) => {
   ensureConfigured();
   const payload = `${userId}.${Date.now() + 10 * 60 * 1000}.${includePrivate ? 1 : 0}`;
   const query = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID!,
     redirect_uri: `${env.APP_URL}/github/callback`,
     state: `${payload}.${sign(payload)}`,
-    // no scope = public information only. "repo" also opens private repositories.
-    scope: includePrivate ? "repo" : "",
+    // no scope = read public information. "public_repo" also writes to public
+    // repositories, "repo" reads and writes private ones too.
+    scope: includePrivate ? "repo" : write ? "public_repo" : "",
   });
   return { url: `${env.GITHUB_WEB_URL}/login/oauth/authorize?${query}` };
 };
@@ -66,6 +68,7 @@ export const connect = async (userId: string, code: string, state: string) => {
     avatarUrl: profile.avatar_url,
     ...boxTokens(tokens),
     includesPrivate: tokens.scope.split(",").includes("repo"),
+    canWrite: tokens.scope.split(",").some((s) => s === "repo" || s === "public_repo"),
   };
   await prisma.githubConnection.upsert({
     where: { userId },
@@ -77,10 +80,12 @@ export const connect = async (userId: string, code: string, state: string) => {
 
 // never returns the token
 export const getStatus = async (userId: string) => {
-  const connection = await prisma.githubConnection.findUnique({
+  const found = await prisma.githubConnection.findUnique({
     where: { userId },
-    select: { login: true, avatarUrl: true, includesPrivate: true },
+    select: { login: true, avatarUrl: true, includesPrivate: true, canWrite: true },
   });
+  // connections made before "canWrite" existed: "repo" could always write
+  const connection = found && { ...found, canWrite: found.canWrite || found.includesPrivate };
   return { configured: isConfigured(), connection };
 };
 
@@ -224,13 +229,20 @@ export const linkRepo = async (userId: string, projectId: string, repo: string) 
   }
   return prisma.project.update({
     where: { id: projectId },
-    data: { githubRepo: found.full_name },
+    data: {
+      githubRepo: found.full_name,
+      // switching it on was meant for the old repository only
+      ...(current?.githubRepo !== found.full_name ? { githubCloseIssues: false } : {}),
+    },
   });
 };
 
 export const unlinkRepo = async (projectId: string) => {
   await prisma.githubWebhook.deleteMany({ where: { projectId } });
-  return prisma.project.update({ where: { id: projectId }, data: { githubRepo: null } });
+  return prisma.project.update({
+    where: { id: projectId },
+    data: { githubRepo: null, githubCloseIssues: false },
+  });
 };
 
 const needRepo = (repo: string | null) => {
@@ -262,6 +274,99 @@ export const getRepoData = (
     // GitHub's issue list also contains pull requests, take those out
     return items.filter((i) => kind === "pulls" || !i.pull_request).map(toItem);
   });
+};
+
+/* ---- writing to GitHub ---- */
+
+export const setOptions = (projectId: string, closeIssues: boolean) =>
+  prisma.project.update({ where: { id: projectId }, data: { githubCloseIssues: closeIssues } });
+
+const ensureCanWrite = async (userId: string) => {
+  const { connection } = await getStatus(userId);
+  if (!connection) throw Conflict("Connect your GitHub account first");
+  if (!connection.canWrite) {
+    throw Conflict("Connect GitHub again and allow creating and closing issues");
+  }
+};
+
+// tasks whose issue is being made right now, so a double click makes only one
+const creating = new Set<string>();
+
+export const createIssue = async (
+  userId: string,
+  project: { id: string; githubRepo: string | null },
+  taskId: string
+) => {
+  const name = needRepo(project.githubRepo);
+  await ensureCanWrite(userId);
+  if (creating.has(taskId)) throw Conflict("The issue is already being made");
+  creating.add(taskId);
+  try {
+    const task = await prisma.task.findFirst({
+      where: { id: taskId, projectId: project.id, deletedAt: null },
+    });
+    if (!task) throw NotFound("Task not found");
+    if (task.githubUrl) throw Conflict("This task is already linked to GitHub");
+
+    const issue = await withToken(userId, (token) =>
+      githubFetch<RawItem>(token, `/repos/${name}/issues`, {
+        method: "POST",
+        body: { title: task.title, body: task.description ?? "" },
+      })
+    );
+    return await prisma.task.update({
+      where: { id: task.id },
+      data: { githubUrl: issue.html_url, githubNumber: issue.number },
+    });
+  } finally {
+    creating.delete(taskId);
+  }
+};
+
+// one change after another for each task, or quick moves could arrive mixed up
+const syncing = new Map<string, Promise<void>>();
+
+const syncIssue = async (userId: string, taskId: string) => {
+  const task = await prisma.task.findFirst({
+    where: { id: taskId, deletedAt: null },
+    include: { project: true },
+  });
+  const repo = task?.project.githubRepo;
+  if (!task?.project.githubCloseIssues || !repo || !task.githubUrl) return;
+  // only issues of the linked repository, pull requests are left alone
+  const match = task.githubUrl.match(/\/([^/]+\/[^/]+)\/issues\/(\d+)$/);
+  if (!match || match[1].toLowerCase() !== repo.toLowerCase()) return;
+
+  // decided from how the task is now, not how it was when this was asked
+  const done = task.status === "DONE";
+  const what = `GitHub issue #${match[2]}`;
+  try {
+    await ensureCanWrite(userId);
+    await withToken(userId, (token) =>
+      githubFetch(token, `/repos/${repo}/issues/${match[2]}`, {
+        method: "PATCH",
+        body: done ? { state: "closed", state_reason: "completed" } : { state: "open" },
+      })
+    );
+    await logActivity(task.projectId, userId, `${done ? "closed" : "reopened"} ${what}`);
+  } catch (error) {
+    // the task has moved already, so only say what did not happen
+    const reason = error instanceof AppError ? error.message : "something went wrong";
+    if (!(error instanceof AppError)) console.error("Could not update GitHub issue:", error);
+    await logActivity(task.projectId, userId, `could not ${done ? "close" : "reopen"} ${what}: ${reason}`);
+  }
+};
+
+// Called after someone moves a task into or out of Done. It runs on its own,
+// so a slow GitHub never slows down the board.
+export const taskDoneChanged = (userId: string, taskId: string) => {
+  const next = (syncing.get(taskId) ?? Promise.resolve())
+    .then(() => syncIssue(userId, taskId))
+    .catch((error) => console.error("Could not update GitHub issue:", error))
+    .finally(() => {
+      if (syncing.get(taskId) === next) syncing.delete(taskId);
+    });
+  syncing.set(taskId, next);
 };
 
 // Makes a task on the board from an issue or pull request.

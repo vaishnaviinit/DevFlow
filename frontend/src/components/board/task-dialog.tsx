@@ -14,6 +14,7 @@ const inputStyle = "w-full rounded-xl border border-line bg-white px-3 py-2.5 te
 
 export function TaskDialog({
   projectId,
+  repo,
   task,
   startStatus,
   members,
@@ -24,6 +25,7 @@ export function TaskDialog({
   onDeleted,
 }: {
   projectId: string;
+  repo: string | null; // the linked GitHub repository
   task?: Task;
   startStatus: TaskStatus;
   members: Member[];
@@ -89,6 +91,15 @@ export function TaskDialog({
       onDeleted(task!.id);
     });
 
+  const createIssue = () =>
+    run(async () => {
+      const result = await api<{ task: Task }>(`/projects/${projectId}/github/issues`, {
+        method: "POST",
+        body: { taskId: task!.id },
+      });
+      onSaved(result.task);
+    });
+
   return (
     <Modal title={task ? "Edit task" : "New task"} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
@@ -130,6 +141,25 @@ export function TaskDialog({
 
         {/* full width, so the calendar has room */}
         <DatePicker name="dueDate" defaultValue={task?.dueDate?.slice(0, 10)} />
+
+        {task && repo && (
+          <div className="text-sm">
+            {task.githubUrl ? (
+              <a href={task.githubUrl} target="_blank" rel="noreferrer" className="font-semibold text-forest hover:underline">
+                Open #{task.githubNumber} on GitHub
+              </a>
+            ) : (
+              <>
+                <button type="button" disabled={busy} onClick={createIssue} className="cursor-pointer font-semibold text-forest hover:underline">
+                  Create GitHub issue
+                </button>
+                <p className="text-xs text-muted">
+                  The saved title and description are copied to {repo}, where everyone with access can read them.
+                </p>
+              </>
+            )}
+          </div>
+        )}
 
         {error && <ErrorNote>{error}</ErrorNote>}
 

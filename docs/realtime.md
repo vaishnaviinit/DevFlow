@@ -38,7 +38,7 @@ A new route that changes workspace data through the existing guards needs no ext
 ## Limits
 
 - One backend instance only. Several instances would need the Socket.IO Redis adapter.
-- Online presence and typing indicators are not built.
+- Online presence and typing indicators exist in chat only (see [chat.md](chat.md)).
 - If two people edit the same field, the last save wins. The task dialog sends only the fields that were changed, so edits to different fields are both kept.
 
 ---

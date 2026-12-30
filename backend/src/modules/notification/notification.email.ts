@@ -12,7 +12,7 @@ const lastSent = new Map<string, number>();
 
 export const emailNotification = async (
   userIds: string[],
-  data: { type: NotificationType; actorId: string; workspaceId: string; preview: string; projectId?: string; boardId?: string }
+  data: { type: NotificationType; actorId: string; workspaceId: string; preview: string; projectId?: string; boardId?: string; channelId?: string }
 ) => {
   const users = await prisma.user.findMany({
     // only confirmed addresses, so we never email a stranger's inbox
@@ -34,7 +34,7 @@ export const emailNotification = async (
   if (mention) {
     link = data.boardId
       ? `${env.APP_URL}/dashboard/boards/${data.workspaceId}/${data.boardId}`
-      : `${env.APP_URL}/dashboard/chat/${data.workspaceId}`;
+      : `${env.APP_URL}/dashboard/chat/${data.workspaceId}${data.channelId ? `/${data.channelId}` : ""}`;
   }
 
   for (const user of users) {

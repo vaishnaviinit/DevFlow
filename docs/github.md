@@ -13,8 +13,9 @@
 - Create a task from a pull request or issue. The task card links back to GitHub.
 
 - Automatic updates through webhooks: tasks move by themselves when pull requests and issues change.
+- Create a GitHub issue from a task, and close or reopen it from the board.
 
-Signing in with GitHub is described in [authentication.md](authentication.md). Not built: writing to GitHub.
+Signing in with GitHub is described in [authentication.md](authentication.md).
 
 ---
 
@@ -26,6 +27,21 @@ Signing in with GitHub is described in [authentication.md](authentication.md). N
 4. Add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to `backend/.env` and restart the backend.
 
 The callback URL must equal `APP_URL` followed by `/github/callback`.
+
+---
+
+## Writing to GitHub
+
+When connecting, tick **Let DevFlow create and close issues**. This asks GitHub for the `public_repo` scope. Including private repositories already allows writing. Someone who connected without it must disconnect and connect again.
+
+**Create an issue.** Open a task in a project with a linked repository and choose **Create GitHub issue**. The saved title and description are copied to GitHub, where everyone with access to the repository can read them. Any member can do this with their own GitHub account.
+
+**Close and reopen.** An owner or admin can turn on **Close issues from the board** on the project's GitHub page. It is off by default, and linking another repository turns it off again. Then:
+
+- moving a linked task to **Done** closes its issue, and
+- moving it out of **Done** reopens the issue.
+
+The change is made with the GitHub account of the person who moved the task, so GitHub's own permissions apply. The task always moves, even if GitHub refuses; the project activity then says what did not happen. Only issues of the linked repository are changed, never pull requests. A failed change is not retried.
 
 ---
 
@@ -81,7 +97,7 @@ While the tunnel runs, the whole local backend is reachable from the internet, s
 ## Access and Security
 
 - Each person sees repository data through their own GitHub account, so DevFlow never shows more than GitHub would.
-- By default only public information is requested. Including private repositories requires GitHub's `repo` scope, which also grants write access; DevFlow only reads.
+- By default only public information is requested. Including private repositories requires GitHub's `repo` scope, which also grants write access. DevFlow writes only when a member creates an issue, or moves a task while **Close issues from the board** is on.
 - Access and refresh tokens are encrypted (AES-256-GCM) with a key derived from `JWT_SECRET` and are never sent to the browser. Changing `JWT_SECRET` requires users to reconnect.
 - The `state` value is signed, expires after 10 minutes, and is bound to the user who started the login.
 - Expiring tokens are supported and recommended. An access token lasts 8 hours and is renewed automatically with the refresh token, which lasts 6 months and is replaced on every use. A user reconnects only if the refresh token expires or access is revoked.
@@ -101,5 +117,7 @@ While the tunnel runs, the whole local backend is reachable from the internet, s
 | `PUT`, `DELETE` | `/api/projects/:id/github` | `OWNER`/`ADMIN` |
 | `GET` | `/api/projects/:id/github/pulls`, `issues`, `commits` | member |
 | `POST` | `/api/projects/:id/github/tasks` | member |
+| `POST` | `/api/projects/:id/github/issues` | member |
+| `PUT` | `/api/projects/:id/github/options` | `OWNER`/`ADMIN` |
 | `GET`, `POST`, `DELETE` | `/api/projects/:id/github/webhook` | `OWNER`/`ADMIN` |
 | `POST` | `/api/webhooks/github/:projectId` | GitHub, verified by signature |

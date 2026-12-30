@@ -6,6 +6,8 @@ import { Button, ErrorNote } from "./ui";
 
 const help: Partial<Record<PushState, string>> = {
   unsupported: "This browser does not support push notifications.",
+  "install-first":
+    "On iPhone and iPad (iOS 16.4 or newer): tap Share, then Add to Home Screen. Open DevFlow from the new icon, log in, and come back here.",
   "not-configured": "Push notifications are not set up on this server yet.",
   blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
 };
@@ -36,8 +38,8 @@ export function PushSettings() {
     <section className="rounded-2xl border border-line bg-card p-6">
       <h2 className="mb-2 font-display text-xl font-semibold">Push notifications</h2>
       <p className="mb-3 text-sm text-muted">
-        Get told about mentions, new tasks and private messages even when DevFlow is closed. This setting is for this
-        browser only, and ends when you log out.
+        Get told about mentions, new tasks and private messages even when DevFlow is closed, on your computer or
+        phone. This setting is for this browser only, and ends when you log out.
       </p>
       {error && <div className="mb-3"><ErrorNote>{error}</ErrorNote></div>}
       {state && help[state] && <p className="text-sm text-clay">{help[state]}</p>}

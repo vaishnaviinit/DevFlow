@@ -13,6 +13,7 @@ export const GITHUB_RETURN = "devflow.githubReturn";
 export function ConnectCard({ onChange }: { onChange?: (status: GithubStatus) => void }) {
   const [status, setStatus] = useState<GithubStatus | null>(null);
   const [includePrivate, setIncludePrivate] = useState(false);
+  const [allowWrite, setAllowWrite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,7 +27,9 @@ export function ConnectCard({ onChange }: { onChange?: (status: GithubStatus) =>
     setBusy(true);
     setError("");
     try {
-      const { url } = await api<{ url: string }>(`/github/authorize-url?private=${includePrivate}`);
+      const { url } = await api<{ url: string }>(
+        `/github/authorize-url?private=${includePrivate}&write=${allowWrite}`
+      );
       sessionStorage.setItem(GITHUB_RETURN, window.location.pathname);
       window.location.assign(url);
     } catch (err) {
@@ -69,6 +72,9 @@ export function ConnectCard({ onChange }: { onChange?: (status: GithubStatus) =>
             Connected as <strong>@{status.connection.login}</strong>
             <span className="text-muted">
               {status.connection.includesPrivate ? " (public and private repositories)" : " (public repositories)"}
+              {status.connection.canWrite
+                ? ". DevFlow may create and close issues for you."
+                : ". Read only. To create and close issues, disconnect and connect again."}
             </span>
           </p>
           <Button variant="soft" onClick={disconnect} disabled={busy}>Disconnect</Button>
@@ -83,8 +89,21 @@ export function ConnectCard({ onChange }: { onChange?: (status: GithubStatus) =>
             <span>
               Include private repositories
               <span className="block text-xs text-muted">
-                GitHub then gives DevFlow read and write access to your repositories. DevFlow only reads.
+                GitHub then gives DevFlow read and write access to your repositories.
               </span>
+            </span>
+          </label>
+          <label className="mt-2 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={allowWrite || includePrivate}
+              disabled={includePrivate}
+              onChange={(e) => setAllowWrite(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              Let DevFlow create and close issues
+              <span className="block text-xs text-muted">Only when you ask for it, in your name.</span>
             </span>
           </label>
           <Button onClick={connect} disabled={busy} className="mt-4">

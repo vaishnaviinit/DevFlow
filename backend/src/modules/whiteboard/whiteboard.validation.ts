@@ -33,6 +33,7 @@ export const elementDataSchema = z.object({
   icon: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(), // a library icon
   startId: id.optional(), // an arrow can hold on to a shape
   endId: id.optional(),
+  angle: z.number().min(-360).max(360).optional(), // turned, in degrees
   locked: z.boolean().optional(),
   groupId: id.optional(), // items with the same id move together
 });
@@ -60,6 +61,10 @@ export const commentCreateSchema = z.object({
 });
 export const commentEditSchema = z.object({ body: commentText });
 export const commentResolveSchema = z.object({ resolved: z.boolean() });
+
+export const timerSchema = z.object({ seconds: z.number().int().min(0).max(2 * 60 * 60) }); // 0 stops it
+export const votingSchema = z.object({ votesPerPerson: z.number().int().min(1).max(20) });
+export const voteSchema = z.object({ elementId: id, delta: z.union([z.literal(1), z.literal(-1)]) });
 
 export type CommentInput = z.infer<typeof commentCreateSchema>;
 

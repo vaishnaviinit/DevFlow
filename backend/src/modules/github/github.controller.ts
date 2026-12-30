@@ -15,7 +15,8 @@ export const status = asyncHandler(async (req: AuthRequest, res: Response) => {
 });
 
 export const authorizeUrl = asyncHandler(async (req: AuthRequest, res: Response) => {
-  sendSuccess(res, github.getAuthorizeUrl(req.user!.id, req.query.private === "true"));
+  const { private: includePrivate, write } = req.query;
+  sendSuccess(res, github.getAuthorizeUrl(req.user!.id, includePrivate === "true", write === "true"));
 });
 
 export const connect = asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -39,6 +40,16 @@ export const link = asyncHandler(async (req: ProjectRequest, res: Response) => {
 
 export const unlink = asyncHandler(async (req: ProjectRequest, res: Response) => {
   sendSuccess(res, { project: await github.unlinkRepo(req.project!.id) });
+});
+
+export const options = asyncHandler(async (req: ProjectRequest, res: Response) => {
+  sendSuccess(res, { project: await github.setOptions(req.project!.id, req.body.closeIssues) });
+});
+
+export const createIssue = asyncHandler(async (req: ProjectRequest, res: Response) => {
+  const task = await github.createIssue(req.user!.id, req.project!, req.body.taskId);
+  await logActivity(task.projectId, req.user!.id, `made GitHub issue #${task.githubNumber} for "${task.title}"`);
+  sendSuccess(res, { task }, 201);
 });
 
 export const data = asyncHandler(async (req: ProjectRequest, res: Response) => {

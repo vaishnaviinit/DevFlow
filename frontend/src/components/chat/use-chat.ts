@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import { api, ApiError } from "@/lib/api";
-import { acquireSocket, releaseSocket, request, useLiveUpdates } from "@/lib/realtime";
-import type { Attachment, ChatMessage, Member, Role, Workspace } from "@/lib/types";
+import { acquireSocket, releaseSocket, request } from "@/lib/realtime";
+import type { Attachment, ChatMessage } from "@/lib/types";
 
-// All the chat logic. The screen (chat.tsx) only draws what this returns.
+// All the logic of one chat: General (channelId null), a channel or a group.
+// The screen (chat.tsx) only draws what this returns.
 
 interface Page {
   messages: ChatMessage[];
@@ -26,19 +27,18 @@ const byTime = (a: ChatMessage, b: ChatMessage) =>
 const merge = (old: ChatMessage[], incoming: ChatMessage[]) =>
   [...new Map([...old, ...incoming].map((m) => [m.id, m])).values()].sort(byTime);
 
-export function useChat(workspaceId: string) {
+export function useChat(workspaceId: string, channelId: string | null) {
   const socketRef = useRef<Socket | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [workspace, setWorkspace] = useState<(Workspace & { role: Role }) | null>(null);
   const [online, setOnline] = useState<string[]>([]);
   const [typing, setTyping] = useState<string[]>([]); // user ids
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
 
   const base = `/workspaces/${workspaceId}`;
+  const query = channelId ? `?channel=${channelId}` : "";
 
   const fail = useCallback((err: ApiError) => {
     // removed from the workspace, or it was deleted
@@ -46,21 +46,9 @@ export function useChat(workspaceId: string) {
     setError(err.message);
   }, []);
 
-  const loadPeople = useCallback(() => {
-    Promise.all([
-      api<{ workspace: Workspace }>(base),
-      api<{ members: Member[] }>(`${base}/members`),
-    ])
-      .then(([w, m]) => {
-        setWorkspace(w.workspace);
-        setMembers(m.members);
-      })
-      .catch(fail);
-  }, [base, fail]);
-
   // newest messages. Also used after a reconnect to get what we missed.
   const loadLatest = useCallback(() => {
-    api<Page>(`${base}/messages`)
+    api<Page>(`${base}/messages${query}`)
       .then((page) => {
         setMessages((old) => {
           // if too much was missed there is a hole, so start again
@@ -73,12 +61,13 @@ export function useChat(workspaceId: string) {
         });
       })
       .catch(fail);
-  }, [base, fail]);
+  }, [base, query, fail]);
 
   const loadOlder = async () => {
     if (!messages?.length) return;
     try {
-      const page = await api<Page>(`${base}/messages?before=${messages[0].id}`);
+      const older = `${query ? `${query}&` : "?"}before=${messages[0].id}`;
+      const page = await api<Page>(`${base}/messages${older}`);
       setMessages((old) => merge(page.messages, old ?? []));
       setHasMore(page.hasMore);
     } catch (err) {
@@ -97,7 +86,7 @@ export function useChat(workspaceId: string) {
     };
 
     const onMessage = (message: ChatMessage) => {
-      if (message.workspaceId !== workspaceId) return;
+      if (message.workspaceId !== workspaceId || message.channelId !== channelId) return;
       setMessages((old) => old && merge(old, [message]));
       setOutgoing((old) => old.filter((o) => o.clientId !== message.clientId));
       stopTyping(message.sender.id);
@@ -108,8 +97,13 @@ export function useChat(workspaceId: string) {
       setMessages((old) => old && old.map((m) => (m.id === message.id ? message : m)));
     };
 
-    const onTyping = (event: { workspaceId: string; userId: string; isTyping: boolean }) => {
-      if (event.workspaceId !== workspaceId) return;
+    const onTyping = (event: {
+      workspaceId: string;
+      channelId: string | null;
+      userId: string;
+      isTyping: boolean;
+    }) => {
+      if (event.workspaceId !== workspaceId || event.channelId !== channelId) return;
       stopTyping(event.userId);
       if (!event.isTyping) return;
       setTyping((old) => [...old, event.userId]);
@@ -138,7 +132,6 @@ export function useChat(workspaceId: string) {
     socket.on("disconnect", onDisconnect);
 
     // history shows even if the socket is slow to connect
-    loadPeople();
     if (socket.connected) onConnect();
     else loadLatest();
 
@@ -152,7 +145,7 @@ export function useChat(workspaceId: string) {
       typingTimers.forEach(clearTimeout);
       releaseSocket();
     };
-  }, [workspaceId, loadPeople, loadLatest]);
+  }, [workspaceId, channelId, loadLatest]);
 
   // While the chat is open on screen, new messages count as read.
   const newestId = messages?.at(-1)?.id;
@@ -161,19 +154,14 @@ export function useChat(workspaceId: string) {
     const markRead = () => {
       if (!newestId || newestId === readUpTo.current || document.hidden) return;
       readUpTo.current = newestId;
-      api(`${base}/messages/read`, { method: "POST" }).catch(() => {
+      api(`${base}/messages/read${query}`, { method: "POST" }).catch(() => {
         readUpTo.current = undefined; // try again next time
       });
     };
     markRead();
     document.addEventListener("visibilitychange", markRead);
     return () => document.removeEventListener("visibilitychange", markRead);
-  }, [newestId, base]);
-
-  // members joined, left or changed role
-  useLiveUpdates((changedId) => {
-    if (!changedId || changedId === workspaceId) loadPeople();
-  });
+  }, [newestId, base, query]);
 
   // Shows the message right away, then waits for the server. Trying again
   // uses the same clientId, so it can never be saved twice.
@@ -183,6 +171,7 @@ export function useChat(workspaceId: string) {
     try {
       const message = await request<ChatMessage>(socket, "chat:send", {
         workspaceId,
+        channelId,
         clientId,
         body,
         attachmentIds: attachments.map((a) => a.id),
@@ -210,13 +199,11 @@ export function useChat(workspaceId: string) {
   const sendTyping = (isTyping: boolean) => {
     // no point sending this while offline
     if (socketRef.current?.connected) {
-      socketRef.current.emit("chat:typing", { workspaceId, isTyping });
+      socketRef.current.emit("chat:typing", { workspaceId, channelId, isTyping });
     }
   };
 
   return {
-    workspace,
-    members,
     messages,
     hasMore,
     outgoing,

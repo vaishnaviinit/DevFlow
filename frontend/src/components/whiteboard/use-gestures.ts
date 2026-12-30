@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import {
   boundsOf,
   boundsOfPoints,
+  contains,
   hasPoints,
   inside,
   normalize,
   overlaps,
+  rotateData,
+  rotatePoint,
   scaleData,
+  tidyAngle,
   simplify,
   snap,
   union,
@@ -25,7 +29,8 @@ type Drag =
   | { mode: "erase"; ids: Set<string> }
   | { mode: "draw"; id: string; start: [number, number]; data: ElementData }
   | { mode: "move"; start: [number, number]; items: BoardElement[]; moved: boolean }
-  | { mode: "resize"; handle: string; box: Box; items: BoardElement[] }
+  | { mode: "resize"; handle: string; box: Box; items: BoardElement[]; angle: number }
+  | { mode: "rotate"; around: [number, number]; from: number; items: BoardElement[] }
   | { mode: "end"; index: 0 | 1; item: BoardElement }
   | { mode: "marquee"; start: [number, number]; keep: string[] };
 
@@ -99,10 +104,7 @@ export function useGestures({
 
   // the top shape under a point, to connect an arrow to
   const shapeAt = ([x, y]: [number, number], notId?: string) =>
-    [...alive()].reverse().find((e) => {
-      const b = normalize(e.data);
-      return e.id !== notId && bindable.includes(e.data.type) && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-    })?.id;
+    [...alive()].reverse().find((e) => e.id !== notId && bindable.includes(e.data.type) && contains(e.data, [x, y]))?.id;
 
   const show = (list: BoardElement[]) => {
     draftRef.current = list;
@@ -161,9 +163,19 @@ export function useGestures({
         drag.current = { mode: "end", index: handle === "p0" ? 0 : 1, item: picked[0] };
         return;
       }
-      if (handle) {
+      if (handle === "rotate") {
         const box = union(picked.map((e) => boundsOf(e, elements)))!;
-        drag.current = { mode: "resize", handle, box, items: picked };
+        const around: [number, number] = [box.x + box.w / 2, box.y + box.h / 2];
+        const from = (Math.atan2(y - around[1], x - around[0]) * 180) / Math.PI;
+        // frames stay upright
+        drag.current = { mode: "rotate", around, from, items: picked.filter((e) => e.data.type !== "frame") };
+        return;
+      }
+      if (handle) {
+        // one turned shape is resized along its own sides
+        const angle = picked.length === 1 && !hasPoints(picked[0].data.type) ? (picked[0].data.angle ?? 0) : 0;
+        const box = angle ? normalize(picked[0].data) : union(picked.map((e) => boundsOf(e, elements)))!;
+        drag.current = { mode: "resize", handle, box, items: picked, angle };
         return;
       }
 
@@ -291,8 +303,10 @@ export function useGestures({
       );
     } else if (d.mode === "resize") {
       const to = { ...d.box };
-      const px = snap(x, gridSnap);
-      const py = snap(y, gridSnap);
+      const middle: [number, number] = [d.box.x + d.box.w / 2, d.box.y + d.box.h / 2];
+      const local = d.angle ? rotatePoint(point, middle, -d.angle) : point;
+      const px = snap(local[0], gridSnap && !d.angle);
+      const py = snap(local[1], gridSnap && !d.angle);
       if (d.handle.includes("e")) to.w = Math.max(4, px - d.box.x);
       if (d.handle.includes("s")) to.h = Math.max(4, py - d.box.y);
       if (d.handle.includes("w")) {
@@ -309,7 +323,35 @@ export function useGestures({
         to.w = d.box.w * k;
         to.h = d.box.h * k;
       }
+      if (d.angle) {
+        // the middle moved, so shift the shape to keep the other side still
+        const next: [number, number] = [to.x + to.w / 2, to.y + to.h / 2];
+        const world = rotatePoint(next, middle, d.angle);
+        show(
+          d.items.map((e) => ({
+            ...e,
+            data: { ...e.data, x: world[0] - to.w / 2, y: world[1] - to.h / 2, w: to.w, h: to.h },
+          }))
+        );
+        return;
+      }
       show(d.items.map((e) => ({ ...e, data: scaleData(e.data, d.box, to) })));
+    } else if (d.mode === "rotate") {
+      let angle = (Math.atan2(y - d.around[1], x - d.around[0]) * 180) / Math.PI - d.from;
+      // Shift turns in steps of 15 degrees
+      if (event.shiftKey) {
+        const start = d.items.length === 1 ? (d.items[0].data.angle ?? 0) : 0;
+        angle = Math.round((start + angle) / 15) * 15 - start;
+      }
+      show(
+        d.items.map((e) => ({
+          ...e,
+          // one shape turns around its own middle
+          data: d.items.length === 1 && !hasPoints(e.data.type)
+            ? { ...e.data, angle: tidyAngle((e.data.angle ?? 0) + angle) }
+            : rotateData(e.data, d.around, angle),
+        }))
+      );
     } else if (d.mode === "end") {
       const e = d.item;
       const points = (e.data.points ?? []).map(([px, py]): [number, number] => [px, py]);

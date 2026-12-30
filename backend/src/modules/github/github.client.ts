@@ -6,10 +6,17 @@ import { AppError, BadRequest, NotFound } from "../../utils/app-error";
 // GitHub tokens that stopped working get this, so we can forget them
 export class GithubTokenRejected extends Error {}
 
-export const githubFetch = async <T>(token: string, path: string): Promise<T> => {
+// "write" is given to change something, without it we only read
+export const githubFetch = async <T>(
+  token: string,
+  path: string,
+  write?: { method: "POST" | "PATCH"; body: object }
+): Promise<T> => {
   let res: Response;
   try {
     res = await fetch(env.GITHUB_API_URL + path, {
+      method: write?.method ?? "GET",
+      body: write && JSON.stringify(write.body),
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
@@ -27,6 +34,7 @@ export const githubFetch = async <T>(token: string, path: string): Promise<T> =>
     throw new AppError("GitHub refused the request (rate limit or no permission)", 429);
   }
   if (res.status === 404) throw NotFound("Not found on GitHub, or your account has no access");
+  if (res.status === 410) throw BadRequest("Issues are switched off in this repository");
   // GitHub uses 409 for a repository without any commit
   if (res.status === 409) return [] as T;
   if (!res.ok) throw new AppError("GitHub returned an error", 502);

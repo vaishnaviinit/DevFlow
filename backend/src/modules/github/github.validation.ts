@@ -23,4 +23,7 @@ export const importTaskSchema = z.object({
   number: z.number().int().positive(),
 });
 
+export const createIssueSchema = z.object({ taskId: z.string().min(1).max(60) });
+export const optionsSchema = z.object({ closeIssues: z.boolean() });
+
 export const kindSchema = z.enum(["pulls", "issues", "commits"]);

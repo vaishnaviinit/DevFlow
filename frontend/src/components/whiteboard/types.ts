@@ -33,6 +33,7 @@ export interface ElementData {
   icon?: string; // which library icon, see icons.ts
   startId?: string; // arrow start holds on to this shape
   endId?: string;
+  angle?: number; // turned around its middle, in degrees. Not used by lines.
   locked?: boolean;
   groupId?: string; // items with the same id move together
 }

@@ -5,6 +5,7 @@ import { AppError } from "../../utils/app-error";
 import { userRoom } from "../../realtime/rooms";
 import { loadMembership } from "../workspace/workspace.service";
 import * as chatService from "./chat.service";
+import { accessChat, audience } from "./channel.service";
 import {
   sendSchema,
   editSchema,
@@ -28,6 +29,16 @@ const memberRooms = async (workspaceId: string) => {
 const toMembers = async (io: Server, workspaceId: string, event: string, data: unknown) => {
   const rooms = await memberRooms(workspaceId);
   if (rooms.length > 0) io.to(rooms).emit(event, data);
+};
+
+// only the people who may see this chat
+const toChat = async (
+  io: Server,
+  message: { workspaceId: string; channelId: string | null },
+  event: string
+) => {
+  const rooms = (await audience(message.workspaceId, message.channelId)).map(userRoom);
+  if (rooms.length > 0) io.to(rooms).emit(event, message);
 };
 
 // at most 10 messages in 10 seconds for one person
@@ -82,31 +93,34 @@ export const registerChatHandlers = (io: Server, socket: Socket) => {
   on("chat:send", sendSchema, async (input) => {
     if (tooFast(userId)) throw new AppError("You are sending too fast, wait a moment", 429);
     const message = await chatService.createMessage(userId, input);
-    await toMembers(io, input.workspaceId, "chat:message", message);
+    await toChat(io, message, "chat:message");
     return message;
   });
 
   on("chat:edit", editSchema, async ({ messageId, body }) => {
     const message = await chatService.editMessage(userId, messageId, body);
-    await toMembers(io, message.workspaceId, "chat:updated", message);
+    await toChat(io, message, "chat:updated");
     return message;
   });
 
   on("chat:delete", deleteSchema, async ({ messageId }) => {
     const message = await chatService.deleteMessage(userId, messageId);
-    await toMembers(io, message.workspaceId, "chat:updated", message);
+    await toChat(io, message, "chat:updated");
     return message;
   });
 
   // "... is typing". Nothing is saved.
   let lastTyping = 0;
-  on("chat:typing", typingSchema, async ({ workspaceId, isTyping }) => {
+  on("chat:typing", typingSchema, async ({ workspaceId, channelId, isTyping }) => {
     // ignore floods, but always let "stopped typing" through
     if (isTyping && Date.now() - lastTyping < 1000) return;
     lastTyping = isTyping ? Date.now() : 0;
-    await loadMembership(workspaceId, userId);
-    const rooms = await memberRooms(workspaceId);
-    socket.to(rooms).except(userRoom(userId)).emit("chat:typing", { workspaceId, userId, isTyping });
+    await accessChat(workspaceId, userId, channelId);
+    const rooms = (await audience(workspaceId, channelId)).map(userRoom);
+    socket
+      .to(rooms)
+      .except(userRoom(userId))
+      .emit("chat:typing", { workspaceId, channelId, userId, isTyping });
   });
 
   on("presence:get", presenceSchema, async ({ workspaceId }) => {

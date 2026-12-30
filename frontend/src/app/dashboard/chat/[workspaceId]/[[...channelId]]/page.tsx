@@ -5,11 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { Chat } from "@/components/chat/chat";
 
-// /dashboard/chat/<workspace id>
+// /dashboard/chat/<workspace id>                 the General chat
+// /dashboard/chat/<workspace id>/<channel id>    a channel or group
 export default function ChatPage() {
   const router = useRouter();
   const session = useSession();
-  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const { workspaceId, channelId } = useParams<{ workspaceId: string; channelId?: string[] }>();
 
   useEffect(() => {
     if (session === null) router.replace("/login");
@@ -17,5 +18,12 @@ export default function ChatPage() {
 
   if (!session) return null;
 
-  return <Chat key={workspaceId} workspaceId={workspaceId} userId={session.user.id} />;
+  return (
+    <Chat
+      key={workspaceId}
+      workspaceId={workspaceId}
+      channelId={channelId?.[0] ?? null}
+      userId={session.user.id}
+    />
+  );
 }
