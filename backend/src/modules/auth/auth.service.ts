@@ -103,7 +103,6 @@ export const updateProfile = async (userId: string, input: UpdateProfileInput) =
       name: input.name,
       username: input.username,
       bio: input.bio,
-      avatar: input.avatar,
       githubUrl: input.githubUrl,
       linkedinUrl: input.linkedinUrl,
       emailNotifications: input.emailNotifications,

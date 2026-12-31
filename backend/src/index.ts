@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 
 import { env } from "./config/env";
 import authRoutes from "./modules/auth/auth.routes";
+import { avatarRoutes, myAvatarRoutes } from "./modules/auth/avatar";
 import workspaceRoutes from "./modules/workspace/workspace.routes";
 import projectRoutes from "./modules/project/project.routes";
 import taskRoutes from "./modules/task/task.routes";
@@ -56,7 +57,8 @@ const authLimiter = rateLimit({
   // These need a valid token and run often (every page load), so counting
   // them would lock out normal users.
   skip: (req) =>
-    ["/me", "/refresh", "/logout", "/oauth/providers"].includes(req.path) ||
+    // (a photo upload has its own limit)
+    ["/me", "/me/avatar", "/refresh", "/logout", "/oauth/providers"].includes(req.path) ||
     req.path.startsWith("/sessions"),
 });
 
@@ -65,6 +67,8 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api/auth/me/avatar", myAvatarRoutes);
+app.use("/api/avatars", avatarRoutes);
 // must come before the routes below, so it can watch their responses
 app.use(broadcastChanges);
 app.use("/api/workspaces", workspaceRoutes);

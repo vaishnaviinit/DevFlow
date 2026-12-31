@@ -21,7 +21,7 @@ const announceUsers = async (io: Server, boardId: string) => {
   const sockets = await io.in(boardRoom(boardId)).fetchSockets();
   io.to(boardRoom(boardId)).emit("board:users", {
     boardId,
-    users: sockets.map((s) => ({ socketId: s.id, userId: s.data.userId, name: s.data.name })),
+    users: sockets.map((s) => ({ socketId: s.id, userId: s.data.userId, name: s.data.name, avatar: s.data.avatar })),
   });
 };
 
@@ -63,8 +63,9 @@ export const registerBoardHandlers = (io: Server, socket: Socket) => {
     const board = await boardService.openBoard(boardId, userId);
     await leave(); // one board per tab
 
-    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, avatar: true } });
     socket.data.name = user.name;
+    socket.data.avatar = user.avatar;
     socket.data.board = { id: boardId, workspaceId: board.workspaceId, canEdit: board.canEdit };
     await socket.join(boardRoom(boardId));
     await announceUsers(io, boardId);

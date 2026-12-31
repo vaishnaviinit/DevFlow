@@ -4,6 +4,9 @@ import { clearSession, getSession, saveSession, type Session } from "./session";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
+// An uploaded photo is saved as "/avatars/...", which lives on the backend.
+export const photoUrl = (avatar: string) => (avatar.startsWith("/") ? BASE_URL + avatar : avatar);
+
 export class ApiError extends Error {
   constructor(
     message: string,

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { getSession, saveSession, updateUser } from "@/lib/session";
 import type { User } from "@/lib/types";
-import { Avatar, Button, ErrorNote, Field } from "./ui";
+import { Button, ErrorNote, Field } from "./ui";
+import { PhotoPicker } from "./photo-picker";
 import { VerifyBanner } from "./verify-banner";
 import { ConnectCard } from "./github/connect-card";
 import { Devices } from "./devices";
@@ -37,13 +38,7 @@ export function Profile() {
       {user && (
         <>
           <header className="flex items-center gap-4">
-            {user.avatar ? (
-              // a plain <img>, because the address can be on any website
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
-            ) : (
-              <Avatar name={user.name} />
-            )}
+            <PhotoPicker user={user} onSaved={setUser} />
             <div>
               <h1 className="font-display text-3xl font-semibold">{user.name}</h1>
               <p className="text-muted">@{user.username} &middot; {user.email}</p>
@@ -91,7 +86,6 @@ function DetailsForm({ user, onSaved }: { user: User; onSaved: (user: User) => v
         <Field label="Name" name="name" defaultValue={user.name} minLength={2} maxLength={60} required error={fieldError("name")} />
         <Field label="Username" name="username" defaultValue={user.username} maxLength={20} required error={fieldError("username")} />
         <Field label="About you" name="bio" defaultValue={user.bio ?? ""} maxLength={500} error={fieldError("bio")} />
-        <Field label="Photo link" name="avatar" type="url" placeholder="https://..." defaultValue={user.avatar ?? ""} error={fieldError("avatar")} />
         <Field label="GitHub" name="githubUrl" type="url" placeholder="https://github.com/you" defaultValue={user.githubUrl ?? ""} error={fieldError("githubUrl")} />
         <Field label="LinkedIn" name="linkedinUrl" type="url" placeholder="https://linkedin.com/in/you" defaultValue={user.linkedinUrl ?? ""} error={fieldError("linkedinUrl")} />
         {error && !Object.keys(error.fields).length && <ErrorNote>{error.message}</ErrorNote>}

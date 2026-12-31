@@ -18,6 +18,7 @@ export interface Peer {
   socketId: string;
   userId: string;
   name: string;
+  avatar?: string | null;
   cursor?: { x: number; y: number };
   selection?: string[];
 }

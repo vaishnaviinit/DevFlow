@@ -115,7 +115,7 @@ function Dashboard({ user }: { user: User }) {
 
         <div className="flex items-center gap-3 border-t border-white/10 pt-4">
           <Link href="/profile" title="Your profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:opacity-80">
-            <Avatar name={user.name} />
+            <Avatar name={user.name} src={user.avatar} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               <span className="block truncate text-xs text-paper/60">View profile</span>

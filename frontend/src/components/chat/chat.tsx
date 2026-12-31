@@ -287,7 +287,7 @@ function ChatView({
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-2 text-left hover:bg-line/50"
                 >
                   <span className="relative">
-                    <Avatar name={member.user.name} />
+                    <Avatar name={member.user.name} src={member.user.avatar} />
                     <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${isOnline ? "bg-forest" : "bg-line"}`} />
                   </span>
                   <span className="min-w-0">

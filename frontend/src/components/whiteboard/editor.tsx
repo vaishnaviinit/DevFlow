@@ -687,7 +687,7 @@ export function Editor({ workspaceId, boardId }: { workspaceId: string; boardId:
               className="cursor-pointer rounded-full"
               style={{ boxShadow: `0 0 0 2px ${colorOf(peer.userId)}` }}
             >
-              <Avatar name={peer.name} />
+              <Avatar name={peer.name} src={peer.avatar} />
             </button>
           ))}
           <button

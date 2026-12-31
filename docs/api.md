@@ -187,7 +187,10 @@ Takes the same body and returns `200` with `{ "loggedOut": true }`.
 
 | Method | Path | Body |
 |---|---|---|
-| `PATCH` | `/api/auth/me` | Any of `name`, `bio`, `avatar`, `githubUrl`, `linkedinUrl`. Links must be `http` or `https`; an empty string clears one |
+| `PATCH` | `/api/auth/me` | Any of `name`, `bio`, `githubUrl`, `linkedinUrl`. Links must be `http` or `https`; an empty string clears one |
+| `POST` | `/api/auth/me/avatar` | Upload a profile photo: a JPEG of at most 300 KB sent as `application/octet-stream`. The website crops it to 256 by 256 first. Replaces the old photo |
+| `DELETE` | `/api/auth/me/avatar` | Remove the profile photo |
+| `GET` | `/api/avatars/:key` | The photo itself. No login, so an `<img>` can load it; the key is long and random |
 | `POST` | `/api/auth/change-password` | `currentPassword`, `newPassword`. Returns new tokens |
 | `POST` | `/api/auth/send-verification` | none |
 | `POST` | `/api/auth/verify-email` | `token` |

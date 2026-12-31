@@ -53,7 +53,7 @@ export function MessageItem({
 
   return (
     <li className={`group flex gap-3 rounded-lg px-2 hover:bg-line/40 ${showName ? "mt-3 py-1" : "py-0.5"}`}>
-      <div className="w-9 shrink-0">{showName && <Avatar name={message.sender.name} />}</div>
+      <div className="w-9 shrink-0">{showName && <Avatar name={message.sender.name} src={message.sender.avatar} />}</div>
       <div className="min-w-0 flex-1">
         {showName && (
           <p className="text-sm">

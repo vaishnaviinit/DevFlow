@@ -43,7 +43,10 @@ export function useThread(workspaceId: string, myId: string, partnerId: string) 
           const overlaps = old?.some((m) => page.messages.some((n) => n.id === m.id));
           if (!old || !overlaps) {
             setHasMore(page.hasMore);
-            return page.messages;
+            // this answer may be older than a message we just sent or received,
+            // so keep anything newer than what it holds
+            const last = page.messages.at(-1);
+            return merge(old?.filter((m) => !last || byTime(m, last) > 0) ?? [], page.messages);
           }
           return merge(old, page.messages);
         });

@@ -20,7 +20,7 @@ const messageSelect = {
   createdAt: true,
   editedAt: true,
   deletedAt: true,
-  sender: { select: { id: true, name: true, username: true } },
+  sender: { select: { id: true, name: true, username: true, avatar: true } },
   attachments: { select: attachmentSelect },
 } satisfies Prisma.MessageSelect;
 

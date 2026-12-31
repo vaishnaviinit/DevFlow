@@ -47,7 +47,7 @@ export function DirectMessages({
                     className={`flex items-center gap-3 rounded-lg p-2 hover:bg-line/50 ${user.id === partnerId ? "bg-line/60" : ""}`}
                   >
                     <span className="relative">
-                      <Avatar name={user.name} />
+                      <Avatar name={user.name} src={user.avatar} />
                       <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${isOnline ? "bg-forest" : "bg-line"}`} />
                     </span>
                     <span className="min-w-0 flex-1">

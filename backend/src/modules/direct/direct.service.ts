@@ -21,7 +21,7 @@ const select = {
   createdAt: true,
   editedAt: true,
   deletedAt: true,
-  sender: { select: { id: true, name: true, username: true } },
+  sender: { select: { id: true, name: true, username: true, avatar: true } },
   attachments: { select: attachmentSelect },
 } satisfies Prisma.DirectMessageSelect;
 
@@ -57,7 +57,7 @@ export const listConversations = async (workspaceId: string, me: string) => {
   const [members, unread] = await Promise.all([
     prisma.workspaceMember.findMany({
       where: { workspaceId, userId: { not: me } },
-      select: { user: { select: { id: true, name: true, username: true } } },
+      select: { user: { select: { id: true, name: true, username: true, avatar: true } } },
     }),
     prisma.directMessage.groupBy({
       by: ["senderId"],

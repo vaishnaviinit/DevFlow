@@ -39,7 +39,7 @@ export interface ChatMessage {
   createdAt: string;
   editedAt: string | null;
   deletedAt: string | null;
-  sender: { id: string; name: string; username: string };
+  sender: { id: string; name: string; username: string; avatar?: string | null };
   attachments: Attachment[];
 }
 
@@ -60,7 +60,7 @@ export interface Channel {
 
 // one person in the direct messages list
 export interface Conversation {
-  user: { id: string; name: string; username: string };
+  user: { id: string; name: string; username: string; avatar?: string | null };
   unread: number;
   last: { text: string; mine: boolean; createdAt: string } | null;
 }
@@ -86,7 +86,7 @@ export interface BoardComment {
   createdAt: string;
   editedAt: string | null;
   resolvedAt: string | null;
-  author: { id: string; name: string; username: string };
+  author: { id: string; name: string; username: string; avatar?: string | null };
 }
 
 export interface Attachment {

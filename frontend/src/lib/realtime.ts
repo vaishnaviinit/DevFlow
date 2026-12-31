@@ -21,9 +21,10 @@ const connect = () => {
 
   // a function, so every reconnect sends the newest token
   // SERVER is empty when the website passes requests on (see next.config.ts).
-  // No slash at the end of "/socket.io", or that passing on would redirect.
+  // Then there must be no slash after "/socket.io", or passing on would
+  // redirect. The backend itself needs the slash, or it answers "not found".
   const s = io(SERVER || window.location.origin, {
-    addTrailingSlash: false,
+    addTrailingSlash: Boolean(SERVER),
     auth: (send) => send({ token: getSession()?.token }),
   });
 

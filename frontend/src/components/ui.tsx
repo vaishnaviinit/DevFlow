@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { photoUrl } from "@/lib/api";
 
 // Small building blocks used on many screens.
 
@@ -101,15 +102,23 @@ export function Modal({
   );
 }
 
-// First letters of a name inside a coloured circle
+// The person's photo, or the first letters of the name inside a coloured circle
 const avatarColors = ["bg-forest", "bg-clay", "bg-teal", "bg-honey", "bg-moss"];
 
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, src, large }: { name: string; src?: string | null; large?: boolean }) {
+  // a photo that does not load falls back to the letters
+  const [broken, setBroken] = useState("");
+  const size = large ? "h-20 w-20 text-xl" : "h-9 w-9 text-xs";
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   // same name always gets the same colour
   const color = avatarColors[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % avatarColors.length];
+  if (src && src !== broken) {
+    // a plain <img>: the photo is already small, and it is on the backend
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={photoUrl(src)} alt="" onError={() => setBroken(src)} className={`${size} shrink-0 rounded-full object-cover`} />;
+  }
   return (
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${color}`}>
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full font-bold text-white ${color}`}>
       {initials}
     </span>
   );

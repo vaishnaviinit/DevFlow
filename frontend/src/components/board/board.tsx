@@ -98,7 +98,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
       return y < box.top + box.height / 2;
     })?.dataset.task ?? null;
 
-  const nameOf = (userId: string | null) => data?.members.find((m) => m.user.id === userId)?.user.name;
+  const personOf = (userId: string | null) => data?.members.find((m) => m.user.id === userId)?.user;
 
   return (
     <div className="min-h-screen">
@@ -170,7 +170,7 @@ export function Board({ projectId, user }: { projectId: string; user: User }) {
                         <Card
                           key={task.id}
                           task={task}
-                          assignee={nameOf(task.assigneeId)}
+                          assignee={personOf(task.assigneeId)}
                           onOpen={() => setOpen({ task, status: task.status })}
                           onMove={(status) => status !== task.status && move(task.id, status)}
                           onDragEnd={() => setOverColumn(null)}
@@ -239,7 +239,7 @@ function Card({
   onDragEnd,
 }: {
   task: Task;
-  assignee?: string;
+  assignee?: User;
   onOpen: () => void;
   onMove: (status: TaskStatus) => void;
   onDragEnd: () => void;
@@ -265,8 +265,8 @@ function Card({
         </span>
         {due && <span className={isLate ? "font-semibold text-clay" : "text-muted"}>{due.label}</span>}
         {assignee && (
-          <span className="ml-auto" title={assignee}>
-            <Avatar name={assignee} />
+          <span className="ml-auto" title={assignee.name}>
+            <Avatar name={assignee.name} src={assignee.avatar} />
           </span>
         )}
       </div>

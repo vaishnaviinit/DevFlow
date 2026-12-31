@@ -23,7 +23,7 @@ const select = {
   createdAt: true,
   editedAt: true,
   resolvedAt: true,
-  author: { select: { id: true, name: true, username: true } },
+  author: { select: { id: true, name: true, username: true, avatar: true } },
 } satisfies Prisma.BoardCommentSelect;
 
 interface Who {

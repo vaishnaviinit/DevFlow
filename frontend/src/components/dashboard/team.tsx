@@ -60,7 +60,7 @@ export function Team({
           const canEdit = canManage && member.role !== "OWNER" && member.user.id !== user.id;
           return (
             <li key={member.id} className="flex items-center gap-3">
-              <Avatar name={member.user.name} />
+              <Avatar name={member.user.name} src={member.user.avatar} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{member.user.name}</span>
                 <span className="block truncate text-xs text-muted">@{member.user.username}</span>

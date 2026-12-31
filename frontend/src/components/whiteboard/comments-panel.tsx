@@ -90,7 +90,7 @@ function CommentItem({
 
   return (
     <li className="flex gap-2">
-      <Avatar name={comment.author.name} />
+      <Avatar name={comment.author.name} src={comment.author.avatar} />
       <div className="min-w-0 flex-1">
         <p className="text-sm">
           <span className="font-bold">{comment.author.name}</span>{" "}
