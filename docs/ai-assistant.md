@@ -82,9 +82,29 @@ Ask about a specific topic to search inside it.
 | Whiteboards | Text on the board |
 | Members | Names, usernames, and roles |
 | Documents | PDF, DOCX, XLSX, PPTX, TXT, MD, CSV shared in chat or on a board |
+| Images and scans | PNG, JPG, GIF, WEBP, and scanned PDF pages, read with OCR |
 
 Files that were uploaded but never sent, and deleted messages, tasks, projects,
 and boards, are not indexed.
+
+## Images and Scanned Files
+
+Text in pictures is read with OCR (RapidOCR), on your own server. A PDF page is
+treated as scanned when it holds fewer than 30 characters of text; the page is
+turned into a picture and read.
+
+OCR is slow (a full page of text can take 15 to 35 seconds on a four-core
+laptop), so a background thread does it:
+
+- A question waits up to 15 seconds, which is usually enough for a screenshot.
+- Anything slower is answered without the file, and the answer says it is still being read.
+- Pictures are read before long scans. Each file is read once.
+- At most 30 scanned pages are read per PDF (`OCR_MAX_PAGES`). `OCR_THREADS` (default 2) sets how much of the processor it uses.
+
+It reads printed English well. Handwriting, small or blurred text, and complex
+layouts can be wrong. Anything readable in a shared image, including a password
+in a screenshot, can now appear in an answer to any member and is sent to Groq.
+Images in private groups and direct messages are not read.
 
 ## Chunking and Tokens
 
@@ -118,7 +138,7 @@ and the frontend as usual. The frontend calls `http://localhost:8000` unless
 ## Limitations
 
 - Search models are English. Other languages will work poorly.
-- Scanned PDFs and images are not read (no OCR). Voice notes are not transcribed.
+- Voice notes are not transcribed. Pictures inside Word, Excel, and PowerPoint files are not read.
 - `.zip`, `.doc`, `.xls`, and `.ppt` files are not read.
 - The index is checked on every question. This suits small and medium workspaces; a large one needs background indexing.
 - The vector database allows only one server process.

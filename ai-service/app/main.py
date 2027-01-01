@@ -66,6 +66,10 @@ def _answer(body: Question, who: dict):
     try:
         yield _event("status", "Reading your workspace")
         indexer.sync(who["workspace_id"])
+        if indexer.pending(who["workspace_id"]):
+            yield _event("status", "Reading scanned files")
+            indexer.wait(who["workspace_id"], config.OCR_WAIT_SECONDS)
+        reading = indexer.pending(who["workspace_id"])
 
         history = store.messages(body.conversationId) if body.conversationId else []
         question = body.question.strip()
@@ -75,8 +79,13 @@ def _answer(body: Question, who: dict):
         wanted = documents.wanted_document(
             query, documents.shared_documents(who["workspace_id"])
         )
+        if reading:
+            names = ", ".join(sorted(reading.values())[:5])
+            live += f"\nStill being read, so not fully searchable yet: {names}"
         if wanted:
-            chunks, note = documents.excerpts(who["workspace_id"], wanted)
+            chunks, note = documents.excerpts(
+                who["workspace_id"], wanted, f"file:{wanted['id']}" in reading
+            )
             live += f"\n\n{note}"
         else:
             chunks = vectors.search(who["workspace_id"], query)
@@ -88,6 +97,12 @@ def _answer(body: Question, who: dict):
         for piece in llm.stream(messages, actions.TOOLS, calls):
             answer += piece
             yield _event("token", piece)
+        if reading and answer:
+            # the model does not always say this, so we do
+            names = ", ".join(sorted(reading.values())[:3])
+            note = f"\n\n(Still reading {names}. Ask again in a few minutes to include it.)"
+            answer += note
+            yield _event("token", note)
         proposed = []
         if calls:
             proposed, problems = actions.propose(calls, who, question, history)

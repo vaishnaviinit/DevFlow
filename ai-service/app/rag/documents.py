@@ -81,11 +81,16 @@ def spread(items: list, count: int) -> list:
     return items[:2] + [items[2 + round(i * step)] for i in range(count - 2)]
 
 
-def excerpts(workspace_id: str, document: dict) -> tuple[list[dict], str]:
+def excerpts(workspace_id: str, document: dict, reading: bool = False) -> tuple[list[dict], str]:
     """Returns the pieces for the model and a note that explains them."""
     chunks = vectors.document_chunks(workspace_id, f"file:{document['id']}")
     if not chunks:
-        return [], f'The document "{document["name"]}" has no readable text. Say this.'
+        why = (
+            "is still being read. Say this and ask the user to try again in a few minutes"
+            if reading
+            else "has no readable text. Say this"
+        )
+        return [], f'The document "{document["name"]}" {why}.'
     chosen = [
         {**c, "text": llm_cut(c["text"], EXCERPT_TOKENS)} for c in spread(chunks, EXCERPTS)
     ]
@@ -94,4 +99,6 @@ def excerpts(workspace_id: str, document: dict) -> tuple[list[dict], str]:
         f"({len(chunks)} parts in total). Summarise what the whole document is about and its main "
         "topics. Say that the summary is based on excerpts."
     )
+    if reading:
+        note += " The file is still being read, so say that parts of it are missing."
     return chosen, note

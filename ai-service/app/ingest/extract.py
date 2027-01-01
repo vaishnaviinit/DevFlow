@@ -13,9 +13,21 @@ from pypdf import PdfReader
 from .. import config
 from .chunker import Section
 
+IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+# a PDF page with less text than this is probably a picture of a page
+FEW_CHARS = 30
+
 
 class Unreadable(Exception):
     """The file has no text we can read. The message says why."""
+
+
+class NeedsOCR(Exception):
+    """Reading this takes OCR, which is slow. "sections" is what we have already."""
+
+    def __init__(self, sections: list[Section] = ()):
+        super().__init__("needs OCR")
+        self.sections = list(sections)
 
 
 def _table_rows(rows) -> str:
@@ -50,19 +62,42 @@ def _decode(data: bytes) -> str:
         return data.decode("cp1252", errors="replace")
 
 
-def _pdf(path) -> list[Section]:
-    reader = PdfReader(path)
+def _pdf(data: bytes, ocr: bool) -> list[Section]:
+    reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted and not reader.decrypt(""):
         raise Unreadable("the PDF is password protected")
-    sections = []
+    texts: dict[int, str] = {}
+    scanned: list[int] = []
     size = 0
     for number, page in enumerate(reader.pages, start=1):
-        text = page.extract_text() or ""
-        sections.append(Section(text, f"page {number}"))
+        text = (page.extract_text() or "").strip()
+        texts[number] = text
+        if len(text) < FEW_CHARS and len(scanned) < config.OCR_MAX_PAGES:
+            scanned.append(number)
         size += len(text)
         if size > config.MAX_DOCUMENT_CHARS:
             break
+
+    if scanned and ocr:
+        from .ocr import read_pdf_pages  # loaded only when it is needed
+
+        for number, text in read_pdf_pages(data, scanned).items():
+            if len(text) > len(texts[number]):
+                texts[number] = text
+
+    sections = [Section(text, f"page {number}") for number, text in texts.items()]
+    if scanned and not ocr:
+        raise NeedsOCR([s for s in sections if s.text])
     return sections
+
+
+def _image(data: bytes) -> list[Section]:
+    from .ocr import TooLarge, read_image
+
+    try:
+        return [Section(read_image(data))]
+    except TooLarge:
+        raise Unreadable("the picture is too large to read")
 
 
 def _markdown(text: str) -> list[Section]:
@@ -132,13 +167,18 @@ def _pptx(path) -> list[Section]:
     return sections
 
 
-def extract(data: bytes | None, file_name: str) -> list[Section]:
+def extract(data: bytes | None, file_name: str, ocr: bool = False) -> list[Section]:
+    """With ocr=False, a file that needs OCR raises NeedsOCR instead."""
     kind = Path(file_name).suffix.lower()
     if data is None:
         raise Unreadable("the file is missing from storage")
     try:
         if kind == ".pdf":
-            sections = _pdf(io.BytesIO(data))
+            sections = _pdf(data, ocr)
+        elif kind in IMAGES:
+            if not ocr:
+                raise NeedsOCR()
+            sections = _image(data)
         elif kind == ".docx":
             sections = _docx(io.BytesIO(data))
         elif kind == ".xlsx":
@@ -154,7 +194,7 @@ def extract(data: bytes | None, file_name: str) -> list[Section]:
             sections = [Section(_table_rows(rows))]
         else:
             raise Unreadable(f"{kind or 'this'} files are not supported")
-    except Unreadable:
+    except (Unreadable, NeedsOCR):
         raise
     except Exception as error:  # a broken file must not stop the others
         raise Unreadable(f"the file could not be read ({type(error).__name__})") from error
@@ -171,5 +211,5 @@ def extract(data: bytes | None, file_name: str) -> list[Section]:
         if size >= config.MAX_DOCUMENT_CHARS:
             break
     if not kept:
-        raise Unreadable("no text found (a scanned document needs OCR, which is not supported)")
+        raise Unreadable("no text found in it")
     return kept

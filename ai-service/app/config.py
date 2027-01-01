@@ -65,6 +65,11 @@ SEARCH_CANDIDATES = 30
 MAX_SOURCES = 8
 MAX_CHUNKS_PER_SOURCE = 3
 
+# Reading scanned files (OCR)
+OCR_THREADS = int(os.getenv("OCR_THREADS", "2"))
+OCR_MAX_PAGES = int(os.getenv("OCR_MAX_PAGES", "30"))  # per PDF
+OCR_WAIT_SECONDS = 15  # how long a question waits for files still being read
+
 MAX_QUESTION_CHARS = 2000
 MAX_DOCUMENT_CHARS = 600_000
 QUESTIONS_PER_MINUTE = 10

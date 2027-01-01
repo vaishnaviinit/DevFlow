@@ -12,7 +12,7 @@ from typing import Callable
 
 from .. import db
 from .chunker import Section
-from .extract import extract
+from .extract import IMAGES, NeedsOCR, extract
 from .storage import read_file
 
 # messages closer than this belong to the same conversation
@@ -163,15 +163,22 @@ def _whiteboards(workspace_id):
         )
 
 
+def _load_file(key: str, name: str, ocr: bool = False) -> list[Section]:
+    # do not download a picture just to learn that it needs OCR
+    if not ocr and name.lower().endswith(IMAGES):
+        raise NeedsOCR()
+    return extract(read_file(key), name, ocr)
+
+
 def _documents(workspace_id):
     rows = db.query(
         """
-        SELECT a.id, a."fileName" AS name, a."storageKey" AS key, a."boardId" AS board
+        SELECT a.id, a."fileName" AS name, a."storageKey" AS key, a.kind::text AS kind
         FROM "Attachment" a
         LEFT JOIN "Message" m ON m.id = a."messageId"
         LEFT JOIN "Channel" c ON c.id = m."channelId"
         LEFT JOIN "Whiteboard" w ON w.id = a."boardId"
-        WHERE a."workspaceId" = %s AND a.kind = 'DOCUMENT'
+        WHERE a."workspaceId" = %s AND a.kind IN ('DOCUMENT', 'IMAGE')
           AND ((a."messageId" IS NOT NULL AND m."deletedAt" IS NULL AND c."isPrivate" IS NOT TRUE)
                OR (a."boardId" IS NOT NULL AND w."deletedAt" IS NULL))
         """,
@@ -180,12 +187,12 @@ def _documents(workspace_id):
     for r in rows:
         yield Source(
             f"file:{r['id']}",
-            "document",
+            "image" if r["kind"] == "IMAGE" else "document",
             r["name"],
             f"/dashboard/chat/{workspace_id}",
             # an uploaded file never changes, so we read it only once
             _hash(r["key"], r["name"]),
-            lambda key=r["key"], name=r["name"]: extract(read_file(key), name),
+            lambda ocr=False, key=r["key"], name=r["name"]: _load_file(key, name, ocr),
         )
 
 
